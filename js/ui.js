@@ -144,6 +144,12 @@ function renderHist() {
 }
 const MODE_NAMES = { auto: 'Automatisch', connect: 'Spotify-App / Box', sdk: 'Diesen Browser', embed: 'Nur Vorschau' };
 function renderStatus() {
+  if (useDeezer()) {
+    $('#playSub').textContent = tx('Deezer · 30-Sekunden-Ausschnitte');
+    $('#modeInfo').textContent = tx('Ohne Anmeldung: 30-Sekunden-Ausschnitte von Deezer, die Musik spielt auf diesem Gerät. Jede Quelle hat ihre eigenen Playlists.');
+    $('#accSub').textContent = state.tok ? (state.me?.name ? tx('Verbunden als {n}', { n: state.me.name }) : tx('Verbunden')) : tx('Für Deezer nicht nötig');
+    renderVolume(); return;
+  }
   // Einstellungen → „Wiedergabe“: worüber die Musik gerade läuft
   $('#playSub').textContent = Player.mode === 'connect' && Player.connectDev ? tx('Spielt auf „{d}“', { d: Player.connectDev.name })
     : Player.mode === 'sdk' ? tx('Spielt in diesem Browser') : tx(MODE_NAMES[state.settings.mode] || MODE_NAMES.auto);
@@ -199,6 +205,7 @@ function renderAdd() {
   $('#addNeedLogin').classList.toggle('hidden', !!state.tok);
   $('#myPlBox').classList.toggle('hidden', !state.tok);
   renderPlSearch();
+  dzRenderAdd();   // Deezer: eigene Bausteine statt Spotify
 }
 function renderMyPlaylists() {
   const el = $('#myPl');
@@ -235,13 +242,14 @@ function renderPlSearch() {
 function renderSettings() {
   const s = state.settings;
   const r = $('#setSec'); r.value = s.seconds; fillRange(r); $('#secVal').textContent = s.seconds + ' s';
-  $('#setStart').value = s.start; $('#setMode').value = s.mode;
+  $('#setStart').value = s.start; $('#setMode').value = s.mode; $('#setMusic').value = s.music || 'spotify';
+  $('#modeRow').classList.toggle('hidden', useDeezer());
   $('#setAutoNext').value = String(s.autoNext || 0);
   $('#setBeep').checked = s.beep; $('#setBuzzVol').value = String(s.buzzVol || 0); $('#setAuto').checked = s.autoReveal; $('#setPause').checked = s.pauseOnReveal;
   $('#setLimit').value = String(s.limit || 0); $('#setHints').value = String(s.hintMax ?? 2); $('#setHintPP').value = String(s.hintPP || 0); $('#setMb').checked = s.mb;
   renderThemes();
   $('#appVersion').innerHTML = `Musik-Bingo · Version ${APP_VERSION} · ${APP_DATE}<span>${tx('Neuerungen ansehen')} ›</span>`;
-  const showDev = s.mode === 'connect' || Player.mode === 'connect';
+  const showDev = !useDeezer() && (s.mode === 'connect' || Player.mode === 'connect');
   $('#devRow').classList.toggle('hidden', !showDev);
   if (showDev) renderDevices();
   const on = state.cats.filter(c => c.enabled).length;
@@ -492,7 +500,7 @@ document.addEventListener('keydown', e => {
 
 $('#vol').oninput = e => setVolume(+e.target.value);
 $('#volMute').onclick = () => setVolume(state.settings.volume > 0 ? 0 : lastVol);
-$('#btnLib').onclick = () => openSheet('sheetLib', state.tok && !state.tracks.length ? 'add' : 'main');
+$('#btnLib').onclick = () => openSheet('sheetLib', (state.tok || useDeezer()) && !state.tracks.length ? 'add' : 'main');
 $('#btnSettings').onclick = () => openSheet('sheetSettings');
 $('#btnLogin').onclick = () => login(DEFAULT_CLIENT_ID);
 const ownLogin = () => {
@@ -526,7 +534,7 @@ $('#csvFile').onchange = async e => { const f = e.target.files[0]; if (f) import
 function resetGame() {
   stopAutoNext();
   $('#endScreen').classList.add('hidden');
-  state.played = []; state.history = []; LS.set('played', []); LS.set('history', []); state.lastRev = null; LS.del('lastRev');
+  state.played = []; state.history = []; LS.set(libKey('played'), []); LS.set('history', []); state.lastRev = null; LS.del('lastRev');
   state.partieFrom = 0; LS.set('partieFrom', 0);   // Verlauf beginnt neu → Bingo-Prüfung zählt wieder ab Runde 1
   round = null; stopTimer(); clearTimeout(snippetT); renderAll();
   Lobby.syncRound(); Lobby.clearMarks();
@@ -643,6 +651,8 @@ $('#btnClearLib').onclick = async () => {
 
 $('#setSec').oninput = e => { state.settings.seconds = +e.target.value; fillRange(e.target); $('#secVal').textContent = e.target.value + ' s'; saveSettings(); };
 $('#setStart').onchange = e => { state.settings.start = e.target.value; saveSettings(); };
+$('#setMusic').onchange = e => setMusic(e.target.value);
+$('#btnNoSpotify').onclick = async () => { await setMusic('deezer'); openSheet('sheetLib', 'add'); };
 $('#setMode').onchange = async e => {
   const wasPlaying = Player.playing;
   state.settings.mode = e.target.value; saveSettings();
@@ -657,16 +667,20 @@ const TEST_TRACK = { id: '4uLU6hMCjMI75M1A2tKUQC', uri: 'spotify:track:4uLU6hMCj
 async function testMusic() {
   const res = $('#testRes'), btn = $('#btnTestMusic');
   const say = (txt, ok) => { res.textContent = txt; res.classList.remove('hidden'); res.classList.toggle('ok', ok === true); res.classList.toggle('bad', ok === false); };
-  if (!state.tok) { say(tx('Bitte zuerst mit Spotify verbinden (Einstellungen → Spotify-Konto).'), false); return; }
+  if (!state.tok && !useDeezer()) { say(tx('Bitte zuerst mit Spotify verbinden (Einstellungen → Spotify-Konto).'), false); return; }
   if (round && round.phase !== 'revealed') { say(tx('Gerade läuft eine Runde – erst auflösen, dann testen.'), false); return; }
   if (btn.disabled) return;
   btn.disabled = true; say(tx('Einen Moment …'));
   try {
     Player.unlock();
-    await Player.play(TEST_TRACK, 0);
+    // Deezer: denselben Testsong dort suchen
+    const test = useDeezer() ? await DZ.find(TEST_TRACK.title, TEST_TRACK.artists, 0) : TEST_TRACK;
+    if (!test) throw new Error(tx('Deezer nicht erreichbar'));
+    await Player.play(test, 0);
     const my = Player.seq;
     const where = Player.mode === 'sdk' ? tx('in diesem Browser')
       : Player.mode === 'connect' ? tx('auf „{d}“', { d: Player.connectDev?.name || tx('deinem Gerät') })
+      : Player.mode === 'deezer' ? tx('als 30-Sekunden-Ausschnitt von Deezer')
       : tx('als 30-Sekunden-Vorschau (ganze Songs brauchen Premium und die Spotify-App bzw. Chrome/Edge am PC)');
     say(tx('✓ Musik läuft {w}. Hörst du etwas? Dann passt alles.', { w: where }), true);
     renderStatus();
@@ -756,6 +770,6 @@ $('#langSel').onchange = e => setLang(e.target.value);
   renderAll();
   setTimeout(mbKick, 4000);   // Originaljahre im Hintergrund nachschlagen (nachdem die Seite geladen ist)
   if (state.tok && !state.me) loadMe();
-  if (!state.tok) openSheet('sheetSettings', 'account');
+  if (!state.tok && !useDeezer()) openSheet('sheetSettings', 'account');
   else if (!state.tracks.length || justLoggedIn && !state.tracks.length) openSheet('sheetLib', 'add');
 })();

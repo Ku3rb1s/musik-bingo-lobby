@@ -118,7 +118,8 @@ function normTrack(t) {
 function saveLib() {
   const ids = new Set(state.tracks.map(t => t.id));
   state.played = state.played.filter(id => ids.has(id));
-  LS.set('tracks', state.tracks); LS.set('sources', state.sources); LS.set('played', state.played);
+  const k = state.settings.music === 'deezer' ? 'dz_' : '';   // Deezer hat eine eigene Bibliothek
+  LS.set(k + 'tracks', state.tracks); LS.set(k + 'sources', state.sources); LS.set(k + 'played', state.played);
 }
 // Jeder Song merkt sich, aus welchen Playlists er stammt (srcs) – so lassen sich Playlists einzeln entfernen.
 function mergeTracks(list, src) {
@@ -341,6 +342,12 @@ const Player = {
     return this.ensuring;
   },
   async pick() {
+    // Deezer: 30-s-Ausschnitte in diesem Browser, ohne Spotify
+    if (state.settings.music === 'deezer') {
+      this.audio ??= new Audio(); this.audio.preload = 'auto';
+      this.audio.onplay = this.audio.onpause = this.audio.onended = () => { this.playing = !this.audio.paused; renderPlayState(); };
+      this.mode = 'deezer'; renderStatus(); return;
+    }
     const want = state.settings.mode;
     if (want === 'connect') { this.mode = 'connect'; renderStatus(); return; }
     if (want !== 'embed' && state.tok) {
@@ -433,6 +440,7 @@ const Player = {
   },
 
   startMs(t) {
+    if (String(t.id).startsWith('dz:')) return 0;   // Deezer: nur ein 30-s-Ausschnitt – immer von vorn
     const d = t.duration || 0;
     if (state.settings.start === 's30') return d && d < 45000 ? 0 : 30000;
     if (state.settings.start === 'random') return d ? Math.floor(d * (.15 + Math.random() * .45)) : 30000;
@@ -447,7 +455,13 @@ const Player = {
     await this.ensure();
     if (stale()) return;
     const body = JSON.stringify({ uris: [t.uri], position_ms: pos });
-    if (this.mode === 'sdk') {
+    if (this.mode === 'deezer') {
+      const p = await DZ.preview(t.id);
+      if (stale()) return;
+      if (!t.year && parseInt(p.date)) { t.year = parseInt(p.date); t.date = p.date; saveLib(); }   // Erscheinungsjahr nachtragen
+      this.audio.src = p.url; this.audio.volume = (state.settings.volume ?? 80) / 100;
+      await this.audio.play();
+    } else if (this.mode === 'sdk') {
       await this.sdkPlay(body);
       if (stale()) return;
       if (pos) {
@@ -549,7 +563,8 @@ const Player = {
   async pause() {
     ++this.seq;   // ein noch laufender Start soll nicht nachträglich wieder abspielen
     try {
-      if (this.mode === 'sdk') await this.sdk.pause();
+      if (this.mode === 'deezer') this.audio?.pause();
+      else if (this.mode === 'sdk') await this.sdk.pause();
       else if (this.mode === 'connect') { if (this.connectDev) await api(`/me/player/pause?device_id=${this.connectDev.id}`, { method: 'PUT' }); }
       else this.embed?.pause();
     } catch {}
@@ -557,7 +572,11 @@ const Player = {
   },
   async toggle() {
     try {
-      if (this.mode === 'sdk') {
+      if (this.mode === 'deezer') {
+        if (!this.audio?.src) return;
+        if (this.audio.paused) { if (this.audio.ended) this.audio.currentTime = 0; await this.audio.play(); } else this.audio.pause();
+        this.playing = !this.audio.paused;
+      } else if (this.mode === 'sdk') {
         await this.sdk.togglePlay();
         const s = await this.sdk.getCurrentState().catch(() => null);
         this.playing = s ? !s.paused : !this.playing;
@@ -578,8 +597,8 @@ const Player = {
   async fadeOut(ms = 3000) {
     if (!this.playing) return;
     const v0 = state.settings.volume, steps = this.mode === 'connect' ? 6 : 12;
-    const canFade = this.mode === 'sdk' || (this.mode === 'connect' && this.connectDev?.supports_volume);
-    const set = v => this.mode === 'sdk' ? this.sdk.setVolume(Math.max(v, 0.0001) / 100)
+    const canFade = this.mode === 'sdk' || this.mode === 'deezer' || (this.mode === 'connect' && this.connectDev?.supports_volume);
+    const set = v => this.mode === 'deezer' ? (this.audio.volume = Math.max(v, 0) / 100) : this.mode === 'sdk' ? this.sdk.setVolume(Math.max(v, 0.0001) / 100)
       : api(`/me/player/volume?volume_percent=${v}&device_id=${this.connectDev.id}`, { method: 'PUT' });
     if (canFade) for (let i = steps - 1; i >= 0; i--) { try { await set(Math.round(v0 * i / steps)); } catch {} await sleep(ms / steps); }
     await this.pause();
@@ -600,7 +619,8 @@ const Player = {
   setVolume(v) {
     // Der Spotify-Embed bietet keine Lautstärke-Steuerung – nur Browser-Player und Connect.
     try {
-      if (this.mode === 'sdk') this.sdk.setVolume(Math.max(v, 0.0001) / 100);
+      if (this.mode === 'deezer') { if (this.audio) this.audio.volume = v / 100; }
+      else if (this.mode === 'sdk') this.sdk.setVolume(Math.max(v, 0.0001) / 100);
       else if (this.mode === 'connect' && this.connectDev?.supports_volume) {
         clearTimeout(this.volT);
         this.volT = setTimeout(() => api(`/me/player/volume?volume_percent=${v}&device_id=${this.connectDev.id}`, { method: 'PUT' }).catch(() => {}), 250);

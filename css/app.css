@@ -1150,3 +1150,6 @@ dialog.pw-gate::before { content: ""; position: fixed; inset: 0; pointer-events:
 .test-res{font-weight:600}
 .test-res.ok{color:var(--accent)}
 .test-res.bad{color:var(--warn,#ffb020)}
+/* Deezer: Fortschritt beim Übernehmen der Spotify-Bibliothek */
+.dz-prog{height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:8px}
+.dz-prog b{display:block;height:100%;background:var(--accent);border-radius:inherit;transition:width .4s}

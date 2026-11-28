@@ -9,7 +9,8 @@ function stopTimer() { clearInterval(timerIv); timerIv = null; }
 
 function needSongs() {
   if (state.tracks.length) return false;
-  openSheet(state.tok ? 'sheetLib' : 'sheetSettings', state.tok ? 'add' : 'account');
+  const ok = state.tok || state.settings.music === 'deezer';   // Deezer braucht kein Konto
+  openSheet(ok ? 'sheetLib' : 'sheetSettings', ok ? 'add' : 'account');
   return true;
 }
 // Welche Kategorien können gezogen werden? Läuft Bingo, nur die auf den Karten (und davon die aktiven) –
@@ -68,7 +69,7 @@ async function nextRound() {
     else if (others.length) cat = pick(others);
   }
   const track = pick(pool);
-  state.played.push(track.id); LS.set('played', state.played);
+  state.played.push(track.id); LS.set(libKey('played'), state.played);
   // n = Anzeige (übersprungene Runden behalten die Nummer), id = eindeutig – daran hängen die Tipps in der Lobby
   round = { n: (state.history[0]?.n || 0) + 1, id: Date.now(), track, cat, phase: 'playing', hints: 0, pos: Player.startMs(track) };
   mbLookup(track);
@@ -109,7 +110,7 @@ function undoNext(prev) {
   stopAutoNext(); stopTimer(); clearTimeout(snippetT); cancelSpin();
   round = prev.round;
   if (round.phase === 'countdown') { round.phase = 'playing'; round.bz = null; }
-  state.played = prev.played; LS.set('played', state.played);
+  state.played = prev.played; LS.set(libKey('played'), state.played);
   render(); Lobby.syncRound();
   playSnippet();
 }
@@ -260,9 +261,9 @@ async function fixYear() {
 let saveTracksT = null;
 function saveTracksSoon() {
   clearTimeout(saveTracksT);
-  saveTracksT = setTimeout(() => (self.requestIdleCallback || (f => f()))(() => LS.set('tracks', state.tracks)), 3000);
+  saveTracksT = setTimeout(() => (self.requestIdleCallback || (f => f()))(() => LS.set(libKey('tracks'), state.tracks)), 3000);
 }
-addEventListener('pagehide', () => { if (saveTracksT) { clearTimeout(saveTracksT); LS.set('tracks', state.tracks); } });
+addEventListener('pagehide', () => { if (saveTracksT) { clearTimeout(saveTracksT); LS.set(libKey('tracks'), state.tracks); } });
 async function loadCover(t) {
   if (t.cover || t._coverTried) return;
   t._coverTried = true;

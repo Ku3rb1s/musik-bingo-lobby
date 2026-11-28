@@ -2,6 +2,11 @@
 
 Die Versionsnummer steht in `js/core.js` (`APP_VERSION`) und unten in den Einstellungen. In `index.html` muss bei jedem Update auch `?v=` an CSS/JS-Dateien erhöht werden.
 
+## 4.32.0 – 29.11.2026
+- Ohne Spotify spielen: Einstellungen → Wiedergabe → „Musik von: Deezer“ (oder „Ohne Spotify spielen“ beim Anmelden). Keine Anmeldung nötig, es laufen 30-Sekunden-Ausschnitte in diesem Browser. Playlists suchen, per Link laden oder aus den Empfehlungen
+- „Spotify-Bibliothek übernehmen“: sucht jeden Song deiner Spotify-Playlists bei Deezer – nimmt die Original-Fassung (kein Remix/Live), die Jahre bleiben
+- Die Deezer-Playlists sind dieselben wie in der iOS-App
+
 ## 4.31.2 – 28.11.2026
 - Vibrieren stellst du jetzt einmal in der Jukebox ein – für alle Spiele. „Töne beim Countdown“ und der Buzzer-Ton bleiben hier
 

@@ -21,7 +21,7 @@
 <meta name="format-detection" content="telephone=no">
 <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=4.27.2">
-<link rel="stylesheet" href="css/app.css?v=4.31.0">
+<link rel="stylesheet" href="css/app.css?v=4.32.0">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -168,6 +168,31 @@
         <div class="group icons hidden" id="plSearchRes" style="margin-top:8px"></div>
         <div class="group-f">Findet alle öffentlichen Playlists auf Spotify – nicht nur deine eigenen.</div>
       </div>
+      <div id="dzBox" class="hidden">
+        <div class="group-h">Playlist suchen</div>
+        <div class="group">
+          <div class="cell">
+            <svg class="ic muted"><use href="#i-search"/></svg>
+            <input id="dzSearch" class="bare" type="search" placeholder="z. B. 80er Hits, Party, Rock" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+          </div>
+        </div>
+        <div class="group icons hidden" id="dzRes" style="margin-top:8px"></div>
+        <div class="group-h">Link einfügen</div>
+        <div class="group">
+          <div class="cell">
+            <svg class="ic muted"><use href="#i-link"/></svg>
+            <input id="dzLink" class="bare" placeholder="deezer.com/playlist/…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url" enterkeyhint="go">
+          </div>
+        </div>
+        <div id="dzConvBox" class="hidden">
+          <div class="group-h">Aus Spotify übernehmen</div>
+          <div class="group icons" id="dzConv"></div>
+          <div class="group-f" id="dzConvNote"></div>
+        </div>
+        <div class="group-h">Empfohlen</div>
+        <div class="group icons" id="dzCharts"></div>
+      </div>
+      <div id="spLinkBox">
       <div class="group-h">Link einfügen</div>
       <div class="group">
         <div class="cell">
@@ -177,16 +202,19 @@
         </div>
       </div>
       <div class="group-f">In Spotify: Playlist öffnen → ••• → Teilen → Link kopieren.</div>
+      </div>
       <div id="myPlBox">
         <div class="group-h"><span>Deine Playlists</span><button id="btnMyPlRefresh" aria-label="Neu laden"><svg class="ic"><use href="#i-refresh"/></svg></button></div>
         <div class="group icons" id="myPl"></div>
       </div>
+      <div id="csvBox">
       <div class="group-h">Datei</div>
       <div class="group">
         <label class="cell tap"><svg class="ic muted"><use href="#i-file"/></svg><span class="grow">CSV-Datei importieren</span><svg class="ic chev"><use href="#i-chev"/></svg>
           <input type="file" id="csvFile" accept=".csv,.txt,text/csv" class="vh"></label>
       </div>
       <div class="group-f">Z. B. von <a href="https://exportify.app" target="_blank" rel="noopener">exportify.app</a> oder eine eigene Tabelle mit den Spalten Titel, Interpret, Jahr, Spotify-Link.</div>
+      </div>
     </section>
   </div>
 </dialog>
@@ -389,7 +417,13 @@
 
     <section class="page" data-page="play" data-title="Wiedergabe">
       <div class="group" style="margin-top:14px">
-        <label class="cell"><span class="grow">Musik spielt über</span>
+        <label class="cell"><span class="grow">Musik von<span class="sub">Spotify: ganze Songs · Deezer: ohne Anmeldung, 30-s-Ausschnitte</span></span>
+          <select id="setMusic">
+            <option value="spotify">Spotify</option>
+            <option value="deezer">Deezer</option>
+          </select>
+        </label>
+        <label class="cell" id="modeRow"><span class="grow">Musik spielt über</span>
           <select id="setMode">
             <option value="auto">Automatisch</option>
             <option value="connect">Spotify-App / Box</option>
@@ -451,6 +485,11 @@
         <div id="fileWarn" class="warn hidden">Die Seite wurde direkt als Datei geöffnet. Für den Login bitte über <b>start.bat</b> oder die Online-Adresse öffnen.</div>
         <button id="btnLogin" class="big full">Mit Spotify anmelden</button>
         <div class="group-f" style="text-align:center;margin-top:14px">Anmelden kann sich nur, wer vom Ersteller freigeschaltet wurde – Spotify erlaubt höchstens 5 Spielleiter pro App. Zum Mitraten braucht niemand ein Konto. Mehr Spielleiter: „Eigene Spotify-App verwenden“ unten.</div>
+        <!-- ohne Spotify: Deezer (30-s-Ausschnitte, keine Anmeldung) -->
+        <div class="group icons" style="margin-top:18px">
+          <button class="cell tap" id="btnNoSpotify"><span class="cell-ic" style="background:#a238ff"><svg class="ic"><use href="#i-music"/></svg></span>
+            <span class="grow">Ohne Spotify spielen<span class="sub">Mit Deezer – ohne Anmeldung, 30-Sekunden-Ausschnitte</span></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+        </div>
 
         <details class="group" id="ownApp" style="margin-top:28px">
           <summary class="cell tap"><span class="grow muted">Eigene Spotify-App verwenden</span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
@@ -860,18 +899,19 @@
 <!-- Reihenfolge wichtig: spätere Dateien nutzen, was frühere definieren. Bei jedem Update die Versionsnummer (?v=) mit APP_VERSION erhöhen. -->
 <!-- Sprachdateien vor i18n.js: jede trägt sich in LANG_PACKS ein (neue Sprache = neue Datei + Zeile hier) -->
 <script src="js/umzug.js?v=3"></script>
-<script src="js/lang/en.js?v=6.31.2"></script>
-<script src="js/lang/fr.js?v=6.31.2"></script>
-<script src="js/lang/es.js?v=6.31.2"></script>
-<script src="js/lang/nb.js?v=6.31.2"></script>
+<script src="js/lang/en.js?v=6.32.0"></script>
+<script src="js/lang/fr.js?v=6.32.0"></script>
+<script src="js/lang/es.js?v=6.32.0"></script>
+<script src="js/lang/nb.js?v=6.32.0"></script>
 <script src="js/i18n.js?v=4.27.4"></script>
-<script src="js/core.js?v=12.31.2"></script>
-<script src="js/spotify.js?v=4.29.1"></script>
-<script src="js/game.js?v=4.30.0"></script>
+<script src="js/core.js?v=12.32.0"></script>
+<script src="js/spotify.js?v=4.32.0"></script>
+<script src="js/deezer.js?v=1"></script>
+<script src="js/game.js?v=4.30.1"></script>
 <script src="js/lobby.js?v=4.27.21"></script>
 <script src="js/bingo.js?v=4.28.1"></script>
 <script src="js/views.js?v=4.31.2"></script>
-<script src="js/ui.js?v=4.31.2"></script>
+<script src="js/ui.js?v=4.32.0"></script>
 <script src="js/pwa.js?v=4.27.20"></script>
 </body>
 </html>

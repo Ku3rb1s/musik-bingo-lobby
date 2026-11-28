@@ -9,7 +9,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const ic = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
 
 // Bei jedem Update hochzählen (wird unten in den Einstellungen angezeigt)
-const APP_VERSION = '4.31.2', APP_DATE = '28.11.2026';
+const APP_VERSION = '4.32.0', APP_DATE = '29.11.2026';
 
 /* Gemeinsames Spielerprofil der Jukebox-Spiele (Needle Drop, Jukebox): Name von dort vorschlagen,
    hier eingegebenen Namen dorthin übernehmen. Liegt nur lokal auf dem Gerät. */
@@ -127,6 +127,8 @@ const state = {
   history: LS.get('history', []),
   lastRev: LS.get('lastRev', null),   // zuletzt aufgelöste Runde { id, i, q, n } – darf noch nachgetragen werden
 };
+// Musik von Deezer (ohne Spotify): eigene Bibliothek mb_dz_* – dieselbe wie in der iOS-App
+if (state.settings.music === 'deezer') { state.tracks = LS.get('dz_tracks', []); state.sources = LS.get('dz_sources', []); state.played = LS.get('dz_played', []); }
 // Ältere eigene Kategorien (noch ohne eigene Farbe) nachträglich einfärben
 LS.del('mbCountry');   // Vorgänger von mbArtist (4.3.0)
 // 4.11.1: Buzzer-Ton ist jetzt standardmäßig aus – einmalig auch bei allen, die ihn mit 4.10.x automatisch an hatten
