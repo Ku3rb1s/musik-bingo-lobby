@@ -337,9 +337,11 @@ function mbPrefetchJob() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) mbKick(); });
 async function mbJson(url) {
   for (let i = 0; ; i++) {
-    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 12000);
+    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
     let r;
-    try { r = await fetch(url, { signal: ac.signal }); } finally { clearTimeout(to); }
+    try { r = await fetch(url, { signal: ac.signal }); }
+    catch (e) { if (e.name === 'AbortError' && i < 3) { await sleep(2000 * 2 ** i); continue; } throw e; }   // sehr langsame Antwort → erneut
+    finally { clearTimeout(to); }
     // MusicBrainz ist kurz ausgelastet (Ratenlimit) → mit wachsender Pause erneut versuchen: 2, 4, 8 s
     if ((r.status === 503 || r.status === 429) && i < 3) { await sleep(2000 * 2 ** i); continue; }
     if (!r.ok) throw new Error('HTTP ' + r.status);

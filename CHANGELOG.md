@@ -2,6 +2,9 @@
 
 Die Versionsnummer steht in `js/core.js` (`APP_VERSION`) und unten in den Einstellungen. In `index.html` muss bei jedem Update auch `?v=` an CSS/JS-Dateien erhöht werden.
 
+## 4.34.3 – 29.11.2026
+- Originaljahr: wenn MusicBrainz sehr langsam antwortet, wird erneut gefragt statt aufzugeben (z. B. „Just A Girl“ von einem Best-of-Album: 1995 statt 2003)
+
 ## 4.34.2 – 29.11.2026
 - Aufgeräumt: letzte Reste der alten Firebase-Lobbys entfernt (Lobbys laufen nur noch über den Jukebox-Server)
 
