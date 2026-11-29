@@ -1,7 +1,7 @@
 {
   "id": "/musik-bingo-lobby/",
-  "name": "Musik-Bingo",
-  "short_name": "Musik-Bingo",
+  "name": "Bingo",
+  "short_name": "Bingo",
   "description": "Musik-Quiz mit deinen Spotify-Playlists",
   "lang": "de",
   "start_url": "/musik-bingo-lobby/",

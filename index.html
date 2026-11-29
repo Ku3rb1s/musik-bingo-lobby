@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c0c0f">
-<title>Musik-Bingo</title>
+<title>Bingo</title>
 <!-- iOS-Symbole zuerst und mit absoluter Adresse – iOS liest sie beim „Zum Home-Bildschirm“ am zuverlässigsten -->
 <link rel="apple-touch-icon" href="https://jukeboxquiz.de/musik-bingo-lobby/apple-touch-icon.png?v=5">
 <link rel="apple-touch-icon" sizes="180x180" href="https://jukeboxquiz.de/musik-bingo-lobby/apple-touch-icon.png?v=5">
@@ -13,11 +13,11 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=5">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=5">
 <link rel="icon" href="favicon.ico?v=5" sizes="any">
-<link rel="manifest" href="manifest.json?v=6">
+<link rel="manifest" href="manifest.json?v=7">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Musik-Bingo">
+<meta name="apple-mobile-web-app-title" content="Bingo">
 <meta name="format-detection" content="telephone=no">
 <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=4.27.2">
@@ -75,7 +75,7 @@
 </svg>
 
 <header>
-  <div class="logo"><img src="icon-192.png?v=5" alt=""><span>Musik-Bingo</span></div>
+  <div class="logo"><img src="icon-192.png?v=5" alt=""><span>Bingo</span></div>
   <div class="hdr-r">
     <button class="hbtn" id="btnGame" aria-label="Bingo & Lobby"><svg class="ic"><use href="#i-grid"/></svg><span class="lbl">Bingo</span></button>
     <button class="hbtn" id="btnLib" aria-label="Playlists"><svg class="ic"><use href="#i-playlist"/></svg><span class="lbl">Playlists</span></button>
@@ -87,7 +87,7 @@
   <section class="stage glass">
     <div class="round-meta"><span class="meta-l"><span id="roundNo" class="pill">Runde –</span><button id="qrBtn" class="pill qr-pill hidden" data-open="sheetGame:invite" aria-label="Mitspieler einladen"><svg class="ic"><use href="#i-qr"/></svg><span id="qrCode"></span></button></span><span id="buzzBy" class="pill buzz-by hidden"></span><span id="remaining" class="pill"></span></div>
     <div id="cat" class="cat idle">
-      <div id="catLabel" class="cat-kicker">Musik-Bingo</div>
+      <div id="catLabel" class="cat-kicker">Bingo</div>
       <div class="cat-badge"><div id="catIcon" class="cat-icon">🎵</div><div id="catName" class="cat-name">Bereit?</div></div>
     </div>
     <div id="hintBox" class="hintbox hidden"></div>
@@ -448,7 +448,7 @@
       <div class="group-h">So klappt’s</div>
       <div class="play-help">
         <div class="ph"><span class="ph-ic"><svg class="ic"><use href="#i-monitor"/></svg></span><div><b>Am PC oder Laptop</b><span>Chrome oder Edge spielen die Musik selbst ab – mit Spotify Premium.</span></div></div>
-        <div class="ph"><span class="ph-ic"><svg class="ic"><use href="#i-phone"/></svg></span><div><b>Am iPhone, iPad oder Android-Handy</b><span>Hier darf der Browser keine ganzen Songs abspielen – das übernimmt die Spotify-App. Öffne sie einmal, spiel kurz irgendeinen Song an und komm zurück. Danach steuert Musik-Bingo die App.</span></div></div>
+        <div class="ph"><span class="ph-ic"><svg class="ic"><use href="#i-phone"/></svg></span><div><b>Am iPhone, iPad oder Android-Handy</b><span>Hier darf der Browser keine ganzen Songs abspielen – das übernimmt die Spotify-App. Öffne sie einmal, spiel kurz irgendeinen Song an und komm zurück. Danach steuert Bingo die App.</span></div></div>
         <div class="ph"><span class="ph-ic"><svg class="ic"><use href="#i-vol"/></svg></span><div><b>Box, Alexa, Sonos oder Fernseher</b><span>Oben „Spotify-App / Box“ wählen und das Gerät aussuchen. Taucht es nicht auf: In der Spotify-App einmal darauf abspielen (Geräte-Symbol unten), dann ↻ antippen.</span></div></div>
         <div class="ph"><span class="ph-ic"><svg class="ic"><use href="#i-music"/></svg></span><div><b>Ohne Premium</b><span>„Nur Vorschau“ spielt 30-Sekunden-Ausschnitte.</span></div></div>
       </div>
@@ -494,12 +494,12 @@
         <details class="group" id="ownApp" style="margin-top:28px">
           <summary class="cell tap"><span class="grow muted">Eigene Spotify-App verwenden</span><svg class="ic chev"><use href="#i-chev"/></svg></summary>
           <div class="own-intro">
-            <p>Spotify lässt Apps wie Musik-Bingo nur im Entwicklermodus laufen: Pro App können sich höchstens 5 Spielleiter anmelden, und der Ersteller muss jeden freischalten.</p>
+            <p>Spotify lässt Apps wie Bingo nur im Entwicklermodus laufen: Pro App können sich höchstens 5 Spielleiter anmelden, und der Ersteller muss jeden freischalten.</p>
             <p>Mit einer eigenen, kostenlosen Spotify-App bist du selbst der Ersteller – du meldest dich ohne Freischaltung an und kannst bis zu 4 weitere Spielleiter freischalten. Du brauchst dafür Spotify Premium. Mitspieler brauchen nie ein Konto.</p>
           </div>
           <ol class="steps">
             <li><span>Auf der Spotify-Entwicklerseite mit deinem Spotify-Konto anmelden und „Create app“ antippen.<br><a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a></span></li>
-            <li><span>Name z. B. „Musik-Bingo“, Beschreibung beliebig. Als Redirect URI genau diese Adresse eintragen:<br><code class="redir"></code></span></li>
+            <li><span>Name z. B. „Jukebox Bingo“, Beschreibung beliebig. Als Redirect URI genau diese Adresse eintragen:<br><code class="redir"></code></span></li>
             <li><span>Bei den APIs „Web API“ und „Web Playback SDK“ anhaken, den Bedingungen zustimmen und speichern.</span></li>
             <li><span>In der App unter „Settings“ die Client ID kopieren und hier einfügen:</span></li>
           </ol>
@@ -762,7 +762,7 @@
 <!-- Karten-Ansicht für Mitspieler (über den QR-Code) -->
 <div id="cardApp" class="hidden">
   <div class="card-head">
-    <div class="logo"><img src="icon-192.png?v=5" alt=""><span>Musik-Bingo</span></div>
+    <div class="logo"><img src="icon-192.png?v=5" alt=""><span>Bingo</span></div>
     <div class="card-head-r">
       <button class="help-pill" id="btnHelpP" aria-label="Spielregeln" title="Spielregeln"><svg class="ic"><use href="#i-help"/></svg></button>
       <label class="lang-pill" title="Sprache · Language"><svg class="ic"><use href="#i-globe"/></svg><span id="langCode"></span><select id="langSelP" aria-label="Sprache"></select></label>
@@ -815,7 +815,7 @@
 <!-- Fernseher-Ansicht (?tv=CODE): nur anzeigen, nichts steuern -->
 <div id="tvApp" class="hidden">
   <div class="tv-main">
-    <div class="tv-top"><div class="logo"><img src="icon-192.png?v=5" alt=""><span>Musik-Bingo</span></div><span class="pill" id="tvMatch"></span></div>
+    <div class="tv-top"><div class="logo"><img src="icon-192.png?v=5" alt=""><span>Bingo</span></div><span class="pill" id="tvMatch"></span></div>
     <div class="tv-round glass" id="tvRound"></div>
   </div>
   <div class="tv-side">
@@ -899,19 +899,19 @@
 <!-- Reihenfolge wichtig: spätere Dateien nutzen, was frühere definieren. Bei jedem Update die Versionsnummer (?v=) mit APP_VERSION erhöhen. -->
 <!-- Sprachdateien vor i18n.js: jede trägt sich in LANG_PACKS ein (neue Sprache = neue Datei + Zeile hier) -->
 <script src="js/umzug.js?v=3"></script>
-<script src="js/lang/en.js?v=6.32.0"></script>
-<script src="js/lang/fr.js?v=6.32.0"></script>
-<script src="js/lang/es.js?v=6.32.0"></script>
-<script src="js/lang/nb.js?v=6.32.0"></script>
+<script src="js/lang/en.js?v=6.33.0"></script>
+<script src="js/lang/fr.js?v=6.33.0"></script>
+<script src="js/lang/es.js?v=6.33.0"></script>
+<script src="js/lang/nb.js?v=6.33.0"></script>
 <script src="js/i18n.js?v=4.27.4"></script>
-<script src="js/core.js?v=13.32.0"></script>
-<script src="js/spotify.js?v=4.32.0"></script>
+<script src="js/core.js?v=4.33.0"></script>
+<script src="js/spotify.js?v=4.33.0"></script>
 <script src="js/deezer.js?v=1"></script>
 <script src="js/game.js?v=4.30.1"></script>
-<script src="js/lobby.js?v=4.27.21"></script>
-<script src="js/bingo.js?v=5.28.1"></script>
+<script src="js/lobby.js?v=4.33.0"></script>
+<script src="js/bingo.js?v=4.33.0"></script>
 <script src="js/views.js?v=4.31.2"></script>
-<script src="js/ui.js?v=4.32.0"></script>
+<script src="js/ui.js?v=4.33.0"></script>
 <script src="js/pwa.js?v=4.27.20"></script>
 </body>
 </html>

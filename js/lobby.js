@@ -21,7 +21,7 @@ function firebase() {
     const user = await new Promise(res => { const off = auth.onAuthStateChanged(au, u => { off(); res(u); }); })
       || (await auth.signInAnonymously(au)).user;
     const d = db.getDatabase(a);
-    await unlockGate(db, d, user);
+    if (!fbGuest) await unlockGate(db, d, user);   // Mitspieler (Lobby-Code, QR, Fernseher) brauchen kein Passwort – nur Leiten ist geschützt
     db.onValue(db.ref(d, '.info/serverTimeOffset'), s => { fbOffset = s.val() || 0; });
     return { ...db, db: d, uid: user.uid, at: p => db.ref(d, p) };
   })();
@@ -31,7 +31,9 @@ function firebase() {
 // Passwortschutz (siehe database.rules.json): Steht in der Datenbank ein Passwort (cfg/pw – nur in der Firebase-Konsole
 // sichtbar), kommen nur freigeschaltete Geräte an die Lobbys. Freischalten = access/{uid} mit dem richtigen Passwort,
 // das prüft der Server. Das Passwort kommt aus dem Einladungs-Link (#pw=…), dem Speicher dieses Geräts oder wird abgefragt.
-let fbLocked = false;   // true → Passwort ist aktiv, Einladungs-Links und QR-Codes enthalten es
+let fbLocked = false;
+// Gast = Mitspieler, Fernseher oder Karte (?l=, ?join, ?tv=, ?b=): kein Passwort – die Datenbank-Regeln schützen nur das Anlegen/Leiten
+const fbGuest = (q => q.has('l') || q.has('join') || q.has('tv') || q.has('b'))(new URLSearchParams(location.search));   // true → Passwort ist aktiv, Einladungs-Links und QR-Codes enthalten es
 {
   const m = location.hash.match(/[#&]pw=([^&]*)/);
   if (m) {
@@ -89,7 +91,7 @@ function pwScreen(tryPw) {
     <label class="lang-pill pw-lang" title="Sprache · Language"><svg class="ic"><use href="#i-globe"/></svg><span>${LANG.toUpperCase()}</span><select aria-label="Sprache">${langOptions()}</select></label>
     <form class="pw-card glass" novalidate>
       <div class="pw-logo"><img src="icon-192.png?v=5" alt=""><span class="pw-lock"><svg class="ic"><use href="#i-lock"/></svg></span></div>
-      <h1>Musik-Bingo</h1>
+      <h1>Bingo</h1>
       <p class="pw-text">${tx('Gib das Passwort ein, um mitzuspielen.')}</p>
       <div class="pw-field">
         <input type="password" autocomplete="current-password" placeholder="${tx('Passwort')}" maxlength="64" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false">
@@ -137,7 +139,7 @@ function pwScreen(tryPw) {
 // die Prüfung läuft dann im Hintergrund (fragt nur nach, wenn das Passwort inzwischen geändert wurde).
 // Ohne Verbindung geht es ohne Prüfung weiter – die Lobbys selbst schützt ohnehin der Server.
 async function pageGate() {
-  if (!hasFirebase()) return;
+  if (!hasFirebase() || fbGuest) return;
   const run = () => firebase().then(() => LS.set('pwOk', true), () => {}).finally(() => document.body.classList.remove('pw-locked'));
   if (LS.get('pwOk', false)) return void run();
   document.body.classList.add('pw-locked');

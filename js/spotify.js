@@ -51,7 +51,7 @@ async function loadMe() {
     // Im Spotify-Entwicklermodus bekommen nicht freigeschaltete Konten hier 403
     if (e.status === 403) {
       state.tok = null; LS.del('tok'); renderAll(); renderAccount();
-      toast(tx('Dein Spotify-Konto ist für Musik-Bingo noch nicht freigeschaltet. Bitte den Ersteller, dich hinzuzufügen.'), 10000);
+      toast(tx('Dein Spotify-Konto ist für Bingo noch nicht freigeschaltet. Bitte den Ersteller, dich hinzuzufügen.'), 10000);
     }
   }
 }

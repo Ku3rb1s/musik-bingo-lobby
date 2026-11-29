@@ -12,7 +12,7 @@ function render() {
   $('#buzzBy').classList.toggle('hidden', !round?.bz);
   $('#remaining').classList.toggle('hidden', !!round?.bz);
   renderMetaRight(left);
-  $('#catLabel').textContent = round ? tx('Kategorie dieser Runde') : 'Musik-Bingo';
+  $('#catLabel').textContent = round ? tx('Kategorie dieser Runde') : 'Bingo';
   $('#cat').classList.toggle('idle', !round);
   if (!spinning) {
     if (round) showCat(round.cat);
@@ -248,7 +248,7 @@ function renderSettings() {
   $('#setBeep').checked = s.beep; $('#setBuzzVol').value = String(s.buzzVol || 0); $('#setAuto').checked = s.autoReveal; $('#setPause').checked = s.pauseOnReveal;
   $('#setLimit').value = String(s.limit || 0); $('#setHints').value = String(s.hintMax ?? 2); $('#setHintPP').value = String(s.hintPP || 0); $('#setMb').checked = s.mb;
   renderThemes();
-  $('#appVersion').innerHTML = `Musik-Bingo · Version ${APP_VERSION} · ${APP_DATE}<span>${tx('Neuerungen ansehen')} ›</span>`;
+  $('#appVersion').innerHTML = `Bingo · Version ${APP_VERSION} · ${APP_DATE}<span>${tx('Neuerungen ansehen')} ›</span>`;
   const showDev = !useDeezer() && (s.mode === 'connect' || Player.mode === 'connect');
   $('#devRow').classList.toggle('hidden', !showDev);
   if (showDev) renderDevices();
@@ -325,7 +325,7 @@ function renderAccount() {
   document.querySelectorAll('.redir').forEach(el => el.textContent = REDIRECT.startsWith('http') ? REDIRECT : 'http://127.0.0.1:8888/');
   const own = state.clientId !== DEFAULT_CLIENT_ID;
   $('#clientId').value = own ? state.clientId : '';
-  $('#cidShort').textContent = own ? tx('Eigene App: {id}…', { id: state.clientId.slice(0, 8) }) : tx('Musik-Bingo (Standard)');
+  $('#cidShort').textContent = own ? tx('Eigene App: {id}…', { id: state.clientId.slice(0, 8) }) : tx('Bingo (Standard)');
   if (inn) {
     const me = state.me;
     $('#meName').textContent = me?.name || tx('Spotify-Konto');
@@ -514,7 +514,7 @@ $('#btnRelogin').onclick = () => login(state.clientId);
 $('#btnLogout').onclick = logout;
 $('#btnEditCid').onclick = async () => {
   const own = state.clientId !== DEFAULT_CLIENT_ID;
-  const v = await ask(tx('Client ID einer eigenen Spotify-App.\nLeer lassen für die Standard-App von Musik-Bingo.'), { input: own ? state.clientId : '', ok: tx('Speichern') });
+  const v = await ask(tx('Client ID einer eigenen Spotify-App.\nLeer lassen für die Standard-App von Bingo.'), { input: own ? state.clientId : '', ok: tx('Speichern') });
   if (v == null) return;
   const cid = v.trim() || DEFAULT_CLIENT_ID;
   if (cid !== DEFAULT_CLIENT_ID && !/^[0-9a-f]{32}$/i.test(cid)) return toast(tx('Eine Client ID hat 32 Zeichen (0–9, a–f)'));
