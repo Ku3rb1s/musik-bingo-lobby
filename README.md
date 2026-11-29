@@ -12,7 +12,6 @@ Musik-Quiz mit deinen Spotify-Playlists – mit Bingo-Karten fürs Handy, Lobbys
 
 Lobby-Server: ein Raum je Lobby im Cloudflare-Worker der Jukebox (`Spiele-Hub/worker/bingo-room.js`, Adresse `/mb/`). Lokal testen:
 `npx wrangler dev --local --var ENC_DEV:1` im Ordner `Spiele-Hub/worker`, dann im Browser `localStorage.mb_api = '"http://localhost:8787"'`.
-Bis alle Geräte aktualisiert sind, laufen ältere Versionen noch über Firebase ([FIREBASE.md](FIREBASE.md)).
 
 ## Aufbau
 
@@ -31,13 +30,6 @@ Bis alle Geräte aktualisiert sind, laufen ältere Versionen noch über Firebase
 | `js/ui.js` | Anzeige, Klicks, Einstellungen, Start |
 
 Die Skripte werden in dieser Reihenfolge geladen. Bei jedem Update `APP_VERSION` in `js/core.js` und `?v=` in `index.html` erhöhen.
-
-## Alte Lobbys aufräumen (Firebase, nur noch für ältere Versionen)
-
-Die GitHub Action `.github/workflows/cleanup-lobbies.yml` löscht täglich (03:17 UTC) Lobbys ohne Aktivität seit 24 Stunden.
-Sie nutzt das Firebase-Konto `lobby-cleanup` (nur Rolle „Realtime Database Admin“), dessen Schlüssel im Repo-Secret
-`FIREBASE_CLEANUP_KEY` liegt. Per Hand starten: Actions → „Alte Lobbys aufräumen“ → Run workflow.
-Hinweis: GitHub pausiert zeitgesteuerte Jobs in öffentlichen Repos nach 60 Tagen ohne Änderungen – dann dort wieder einschalten.
 
 ## Sprachen
 

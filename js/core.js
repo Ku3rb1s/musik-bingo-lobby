@@ -9,7 +9,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const ic = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
 
 // Bei jedem Update hochzählen (wird unten in den Einstellungen angezeigt)
-const APP_VERSION = '4.34.1', APP_DATE = '29.11.2026';
+const APP_VERSION = '4.34.2', APP_DATE = '29.11.2026';
 
 /* Gemeinsames Spielerprofil der Jukebox-Spiele (Needle Drop, Jukebox): Name von dort vorschlagen,
    hier eingegebenen Namen dorthin übernehmen. Liegt nur lokal auf dem Gerät. */
@@ -163,7 +163,7 @@ const kStyle = k => {
   return [e, c];
 };
 if (state.bingo) state.bingo.k = state.bingo.k.map(k => { const [e, c] = kStyle(k); return { i: k.i, c: c.slice(1), e, n: k.n }; });
-// Der Lobby-Server lässt leere Listen/Objekte weg (wie früher Firebase) → beim Laden ergänzen
+// Der Lobby-Server lässt leere Listen/Objekte weg → beim Laden ergänzen
 if (state.match) { state.match.wins ??= {}; state.match.names ??= {}; state.match.won ??= []; state.match.tips ??= {}; }
 let round = null;      // { n, track, cat, phase: 'playing'|'countdown'|'revealed', timeUp }
 let spinning = false;

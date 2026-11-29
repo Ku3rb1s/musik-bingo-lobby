@@ -3,31 +3,29 @@
 
 /* ---------------- Lobby-Server ---------------- */
 // Jede Lobby ist ein Raum auf dem Jukebox-Server (Spiele-Hub/worker/bingo-room.js), verbunden per WebSocket.
-// Aufbau wie früher in Firebase: lobbies/{CODE} = { host, created, act, bingo: { g, s, k }, round: { n, q, e, c, ph, a, s } | null,
+// Aufbau: lobbies/{CODE} = { host, created, act, bingo: { g, s, k }, round: { n, q, e, c, ph, a, s } | null,
 //   match, players: { {uid}: { name, num, g, marks: [Feldnummern], on, bingo: Zeit | null, ok } } }
 // Der Spielleiter schreibt Karten und Runde, jeder Mitspieler nur seinen eigenen Eintrag – das prüft der Server.
-// firebase() liefert dieselben Aufrufe wie früher das Firebase-SDK (at, get, set, update, remove, onValue, onDisconnect,
-// serverTimestamp), damit der Rest des Codes gleich bleibt.
+// lobbyServer() liefert die Aufrufe at, get, set, update, remove, onValue, onDisconnect und serverTimestamp.
 // Wer wer ist: geheimer Schlüssel nur auf diesem Gerät (mb_key), uid = Prüfsumme davon (rechnet auch der Server so).
 // Wer eine Lobby anlegt, ist ihr Spielleiter – ein Passwort gibt es nicht mehr.
 const MB_API = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && LS.get('api', null)) || 'https://jukebox-sync.ku3rb1s.workers.dev';
-let fbOffset = 0;   // Server-Uhr − eigene Uhr: Countdown-Enden laufen über Server-Zeit (falsch gehende Handy-Uhren)
-const serverNow = () => Date.now() + fbOffset;
-const hasFirebase = () => true;   // Lobbys gibt es immer (früher nur mit eingetragenem Firebase-Projekt)
+let clockOffset = 0;   // Server-Uhr − eigene Uhr: Countdown-Enden laufen über Server-Zeit (falsch gehende Handy-Uhren)
+const serverNow = () => Date.now() + clockOffset;
 // Alte Einladungs-Links mit #pw=… : Passwort wird nicht mehr gebraucht – aus der Adresszeile nehmen
 if (/[#&]pw=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
 LS.del('pw'); LS.del('pwOk');
 
-let fbP = null;
-function firebase() {
-  fbP ??= (async () => {
+let srvP = null;
+function lobbyServer() {
+  srvP ??= (async () => {
     let key = LS.get('key', '');
     if (!/^[0-9a-f]{32}$/.test(key)) { key = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); LS.set('key', key); }
     const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mb-uid|' + key)));
     return mbClient(key, [...h].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 28));
   })();
-  fbP.catch(() => { fbP = null; });
-  return fbP;
+  srvP.catch(() => { srvP = null; });
+  return srvP;
 }
 // Fehler, deren Text man so zeigen kann (Lobby voll, zu viele falsche Codes …)
 const userErr = m => Object.assign(new Error(m), { user: true });
@@ -70,7 +68,7 @@ function mbClient(key, uid) {
   const anyReady = () => [...conns.values()].some(c => c.ready);
 
   // Eine Verbindung je Lobby. server = Stand laut Server, pend = eigene, noch nicht bestätigte Änderungen;
-  // was die App sieht (view) = server + pend – so wirken eigene Änderungen sofort (wie bei Firebase)
+  // was die App sieht (view) = server + pend – so wirken eigene Änderungen sofort 
   class Conn {
     constructor(code) { Object.assign(this, { sent: new Map(), code, ws: null, ready: false, server: undefined, view: undefined, pend: [], subs: new Set(), od: new Map(), n: 0, waits: new Map(), retry: 0, gone: false, out: [] }); this.open(); }
     open() {
@@ -93,11 +91,11 @@ function mbClient(key, uid) {
     }
     msg(m) {
       if (m.t === 'hi') {
-        const t1 = Date.now(); if (m.t0) fbOffset = m.now - (m.t0 + t1) / 2;
+        const t1 = Date.now(); if (m.t0) clockOffset = m.now - (m.t0 + t1) / 2;
         this.ready = true; this.retry = 0; this.gone = false; setConnected(true);
         clearInterval(this.pingT); this.pingT = setInterval(() => { if (this.ws?.readyState === 1) this.ws.send('ping'); }, 25000);
         for (const [p, v] of this.od) this.raw({ t: 'od', p, v });   // „beim Trennen“ gilt je Verbindung – nach dem Neuverbinden nochmal
-        // Unbestätigtes (Verbindung brach ab, bevor der Server antwortete) und in der Zwischenzeit Geschriebenes nachschicken – wie Firebase
+        // Unbestätigtes (Verbindung brach ab, bevor der Server antwortete) und in der Zwischenzeit Geschriebenes nachschicken
         const again = [...this.sent.values(), ...this.out]; this.sent.clear(); this.out = [];
         for (const o of again) this.queue(o);
         this.drain();
@@ -234,7 +232,7 @@ const Lobby = {
   code: null, players: {}, unsub: null,
   // Neue Lobby für die aktuellen Karten anlegen
   async open(b) {
-    const f = await firebase();
+    const f = await lobbyServer();
     const code = await f.create();   // Server vergibt den Code; wer anlegt, ist Spielleiter
     newMatch();
     await f.update(f.at('lobbies/' + code), { bingo: b, match: state.match });
@@ -248,16 +246,16 @@ const Lobby = {
   // Mitspieler beobachten: Markierungen, online/offline und Bingo-Rufe
   async watch() {
     this.stop();
-    if (!state.lobby || !state.bingo || !hasFirebase()) return;
+    if (!state.lobby || !state.bingo) return;
     const code = this.code = state.lobby;
     try {
-      const f = await firebase();
+      const f = await lobbyServer();
       if (this.code !== code) return;
       this.uid = f.uid;   // spielt der Spielleiter mit, steht er unter dieser ID in players
       const snap = await f.get(f.at(`lobbies/${code}/host`));
       if (snap.exists() && snap.val() !== f.uid) throw new Error('Diese Lobby gehört zu einem anderen Gerät');
       if (!state.match) newMatch();
-      // Lobby gibt es nicht mehr (24 h ohne Änderung, oder noch aus der Firebase-Zeit) → mit demselben Code neu anlegen
+      // Lobby gibt es nicht mehr (24 h ohne Änderung) → mit demselben Code neu anlegen
       if (!snap.exists()) { await f.create(code); await f.update(f.at('lobbies/' + code), { bingo: state.bingo, match: state.match }); }
       else if (state.match) await f.set(f.at(`lobbies/${code}/match`), state.match);
       let first = true;
@@ -284,7 +282,7 @@ const Lobby = {
   async revive() {
     const code = this.code; if (!code) return;
     try {
-      const f = await firebase();
+      const f = await lobbyServer();
       const alive = (await f.get(f.at(`lobbies/${code}/host`))).exists();
       if (this.code !== code) return;
       if (alive) this.touch(); else this.watch();
@@ -296,18 +294,18 @@ const Lobby = {
     const code = this.code; if (!code) return;
     if (Date.now() - (this.touchedAt || 0) < 600000) return;   // der Server merkt sich jede Änderung selbst – „act“ nur selten (spart Nachrichten)
     this.touchedAt = Date.now();
-    firebase().then(f => f.set(f.at(`lobbies/${code}/act`), f.serverTimestamp())).catch(() => {});
+    lobbyServer().then(f => f.set(f.at(`lobbies/${code}/act`), f.serverTimestamp())).catch(() => {});
   },
   write(path, val) {
     const code = this.code; if (!code) return;
-    firebase().then(f => f.set(f.at(`lobbies/${code}/${path}`), val)).catch(e => toast(tx('Sync-Fehler: {e}', { e: tx(e.message) })));
+    lobbyServer().then(f => f.set(f.at(`lobbies/${code}/${path}`), val)).catch(e => toast(tx('Sync-Fehler: {e}', { e: tx(e.message) })));
   },
   // Alle Markierungen und Bingo-Rufe zurücksetzen (neues Spiel oder neue Karten)
   clearMarks() {
     const code = this.code; if (!code) return;
     const upd = {};
     for (const id of Object.keys(this.players)) Object.assign(upd, { [`${id}/marks`]: null, [`${id}/bingo`]: null, [`${id}/ok`]: null, [`${id}/lm`]: null });
-    if (Object.keys(upd).length) firebase().then(f => f.update(f.at(`lobbies/${code}/players`), upd)).catch(() => {});
+    if (Object.keys(upd).length) lobbyServer().then(f => f.update(f.at(`lobbies/${code}/players`), upd)).catch(() => {});
   },
   setBingo(b) { this.write('bingo', b); this.clearMarks(); if (this.me()) this.write(`players/${this.uid}/g`, b.g); },
   // Aktuelle Runde an die Handys: Kategorie während des Songs, nach der Auflösung auch die Lösung
@@ -329,7 +327,7 @@ const Lobby = {
     // Tipps: hm = wie viele es in dieser Runde gibt, h = die schon aufgedeckten (mit Namen, wer ihn geholt hat)
     const all = rev ? [] : hintsFor(round.cat, t), hm = all.length;
     const h = all.slice(0, round.hints || 0).map((x, i) => JSON.parse(JSON.stringify({ ...x, ...(round.hintBy?.[i] ? { by: round.hintBy[i] } : {}) })));
-    this.write('round', { n: round.n, id: round.id, i: round.cat.id, q: round.cat.name, e, c, ph: rev ? 'r' : cd ? 'c' : 'p', ...(cd ? { end: round.end + fbOffset, dur: round.dur } : {}),
+    this.write('round', { n: round.n, id: round.id, i: round.cat.id, q: round.cat.name, e, c, ph: rev ? 'r' : cd ? 'c' : 'p', ...(cd ? { end: round.end + clockOffset, dur: round.dur } : {}),
       ...(round.bz ? { bz: round.bz } : {}),   // wer gebuzzert hat (Name)
       ...(pv ? { pv } : {}),
       ...(hm ? { hm, ...(h.length ? { h } : {}), ...(+state.settings.hintPP ? { hp: +state.settings.hintPP } : {}) } : {}),
@@ -343,7 +341,7 @@ const Lobby = {
   close() {
     const code = this.code || state.lobby; this.stop();   // auch wenn die Verbindung beim Start fehlschlug
     state.lobby = null; LS.del('lobby'); state.match = null; LS.del('match');
-    if (code) firebase().then(f => f.remove(f.at('lobbies/' + code))).catch(() => {});
+    if (code) lobbyServer().then(f => f.remove(f.at('lobbies/' + code))).catch(() => {});
   },
   // Bingo bestätigen: Spieler bekommt die Bestätigung aufs Handy, der Sieg wird für die Lobby gezählt
   confirm(id) {

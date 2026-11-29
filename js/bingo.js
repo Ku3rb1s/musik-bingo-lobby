@@ -62,14 +62,14 @@ function createBingo() {
   const cats = state.cats.filter(c => c.enabled);
   if (cats.length < 2) return toast(tx('Für Bingo braucht es mindestens 2 aktive Kategorien (Einstellungen → Kategorien).'), 6000);
   state.bingo = { g: randStr(6), s: bingoSize, ...(state.settings.joker && bingoSize % 2 ? { f: 1 } : {}),
-    ...(state.settings.buzz && hasFirebase() && (Lobby.code || state.settings.lobby !== false) ? { z: 1 } : {}), k: cats.map(c => { const [e, col] = catStyle(c); return { i: c.id, c: col.slice(1), e, n: shortCat(c) }; }) };
+    ...(state.settings.buzz && (Lobby.code || state.settings.lobby !== false) ? { z: 1 } : {}), k: cats.map(c => { const [e, col] = catStyle(c); return { i: c.id, c: col.slice(1), e, n: shortCat(c) }; }) };
   LS.set('bingo', state.bingo);
   // Neue Karten: für die Prüfung zählen nur Runden ab jetzt (frühere Runden konnte niemand auf dieser Karte markieren)
   state.partieFrom = state.history[0]?.n || 0; LS.set('partieFrom', state.partieFrom);
   renderLobby(); renderMyCardBtn();
   // Lobby: bestehende bekommt die neuen Karten (alle Handys wechseln automatisch), sonst eine neue öffnen
   if (Lobby.code) { Lobby.setBingo(state.bingo); Lobby.syncRound(); }
-  else if (hasFirebase() && state.settings.lobby !== false) {
+  else if (state.settings.lobby !== false) {
     Lobby.opening = true;
     Lobby.open(state.bingo)
       .then(code => toast(tx('Lobby {c} ist offen', { c: code })))
@@ -100,7 +100,6 @@ async function renderBingo() {
     $('#bingoJokerBox').classList.toggle('hidden', bingoSize % 2 === 0);
     $('#setJoker').checked = !!state.settings.joker;
     $('#setBuzz').checked = !!state.settings.buzz;
-    $('#bingoLobbyBox').classList.toggle('hidden', !hasFirebase());
     document.querySelectorAll('#bingoLobbySeg button').forEach(x => x.classList.toggle('on', (x.dataset.lobby === '1') === (state.settings.lobby !== false)));
     $('#bingoGamesBox').classList.toggle('hidden', state.settings.lobby === false);
     document.querySelectorAll('#bingoSecSeg button').forEach(x => x.classList.toggle('on', +x.dataset.sec === +state.settings.seconds));

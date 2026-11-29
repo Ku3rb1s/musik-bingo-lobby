@@ -48,7 +48,7 @@ function cdClock() {
   return (r, live) => {
     if (r?.ph !== 'c' || !r.end) { key = null; return 0; }
     const k = r.id ?? r.n;
-    if (k !== key) { key = k; end = live && r.dur ? Date.now() + r.dur : r.end - fbOffset; }
+    if (k !== key) { key = k; end = live && r.dur ? Date.now() + r.dur : r.end - clockOffset; }
     return end;
   };
 }
@@ -223,7 +223,7 @@ async function codeMode(note = null) {
     if (!name) return $('#joinName').focus();
     btn.disabled = true; $('#joinMsg').textContent = tx('Suche Lobby …');
     try {
-      const f = await firebase();
+      const f = await lobbyServer();
       if (!await lobbyAlive(f, code)) {
         btn.disabled = false; $('#joinMsg').textContent = tx('Lobby „{c}“ gibt es nicht – bitte den Code prüfen.', { c: code });
         return inp.select();
@@ -255,7 +255,7 @@ async function lobbyMode(code, autoName = null) {
   const msg = t => { $('#joinMsg').textContent = t; };
   const btn = $('#btnJoin'); btn.disabled = true; msg(tx('Verbinde mit der Lobby …'));
   let f;
-  try { f = await firebase(); } catch (e) { return msg(tx('Keine Verbindung zum Server: {e}', { e: e.message })); }
+  try { f = await lobbyServer(); } catch (e) { return msg(tx('Keine Verbindung zum Server: {e}', { e: e.message })); }
   const base = `lobbies/${code}`, meRef = f.at(`${base}/players/${f.uid}`);
   let me;
   try {
@@ -591,7 +591,7 @@ async function tvMode(code) {
   const show = html => { $('#tvRound').innerHTML = html; };
   show(`<div class="tv-idle">${tx('Verbinde …')}</div>`);
   let f;
-  try { f = await firebase(); } catch (e) { return show(`<div class="tv-idle">${tx('Keine Verbindung: {e}', { e: esc(e.message) })}</div>`); }
+  try { f = await lobbyServer(); } catch (e) { return show(`<div class="tv-idle">${tx('Keine Verbindung: {e}', { e: esc(e.message) })}</div>`); }
   let alive; try { alive = await lobbyAlive(f, code); } catch (e) { if (e.user) return show(`<div class="tv-idle">${esc(e.message)}</div>`); }
   if (!alive) return show(`<div class="tv-idle">${tx('Die Lobby „{c}“ gibt es nicht.', { c: esc(code) })}</div>`);
   loadQrLib().then(qrcode => { const q = qrcode(0, 'L'); q.addData(lobbyUrl(code)); q.make(); $('#tvQr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }).catch(() => {});
