@@ -1,148 +1,180 @@
-// Musik-Bingo – Lobby (Firebase): Mitspieler, Runden-Sync, Partien & Siege
+// Bingo – Lobby (Cloudflare-Server der Jukebox): Mitspieler, Runden-Sync, Partien & Siege
 'use strict';
 
-/* ---------------- Lobby (Firebase) ---------------- */
-// Realtime Database: lobbies/{CODE} = { host, created, bingo: { g, s, k }, round: { n, q, e, c, ph, a, s } | null,
-//   players: { {uid}: { name, num, g, marks: [Feldnummern], on, bingo: Zeit | null, ok } } }
-// Der Spielleiter schreibt Karten und Runde, jeder Mitspieler nur seinen eigenen Eintrag (siehe database.rules.json).
-let fbP = null;
-// Abweichung der eigenen Uhr von der Server-Uhr (meldet Firebase). Countdown-Enden laufen über Server-Zeit –
-// sonst zeigt ein Handy mit falsch gehender Uhr einen falschen Countdown.
-let fbOffset = 0;
+/* ---------------- Lobby-Server ---------------- */
+// Jede Lobby ist ein Raum auf dem Jukebox-Server (Spiele-Hub/worker/bingo-room.js), verbunden per WebSocket.
+// Aufbau wie früher in Firebase: lobbies/{CODE} = { host, created, act, bingo: { g, s, k }, round: { n, q, e, c, ph, a, s } | null,
+//   match, players: { {uid}: { name, num, g, marks: [Feldnummern], on, bingo: Zeit | null, ok } } }
+// Der Spielleiter schreibt Karten und Runde, jeder Mitspieler nur seinen eigenen Eintrag – das prüft der Server.
+// firebase() liefert dieselben Aufrufe wie früher das Firebase-SDK (at, get, set, update, remove, onValue, onDisconnect,
+// serverTimestamp), damit der Rest des Codes gleich bleibt.
+// Wer wer ist: geheimer Schlüssel nur auf diesem Gerät (mb_key), uid = Prüfsumme davon (rechnet auch der Server so).
+// Wer eine Lobby anlegt, ist ihr Spielleiter – ein Passwort gibt es nicht mehr.
+const MB_API = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && LS.get('api', null)) || 'https://jukebox-sync.ku3rb1s.workers.dev';
+let fbOffset = 0;   // Server-Uhr − eigene Uhr: Countdown-Enden laufen über Server-Zeit (falsch gehende Handy-Uhren)
 const serverNow = () => Date.now() + fbOffset;
+const hasFirebase = () => true;   // Lobbys gibt es immer (früher nur mit eingetragenem Firebase-Projekt)
+// Alte Einladungs-Links mit #pw=… : Passwort wird nicht mehr gebraucht – aus der Adresszeile nehmen
+if (/[#&]pw=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+LS.del('pw'); LS.del('pwOk');
+
+let fbP = null;
 function firebase() {
   fbP ??= (async () => {
-    if (!hasFirebase()) throw new Error('Firebase ist nicht eingerichtet');
-    const base = `https://www.gstatic.com/firebasejs/${FIREBASE_VER}/`;
-    const [app, auth, db] = await Promise.all(['firebase-app', 'firebase-auth', 'firebase-database'].map(m => import(base + m + '.js')));
-    const a = app.initializeApp(FIREBASE_CONFIG);
-    const au = auth.getAuth(a);
-    // Anonym anmelden – die ID bleibt im Browser gespeichert, so findet jeder nach dem Neuladen seine Karte wieder
-    const user = await new Promise(res => { const off = auth.onAuthStateChanged(au, u => { off(); res(u); }); })
-      || (await auth.signInAnonymously(au)).user;
-    const d = db.getDatabase(a);
-    if (!fbGuest) await unlockGate(db, d, user);   // Mitspieler (Lobby-Code, QR, Fernseher) brauchen kein Passwort – nur Leiten ist geschützt
-    db.onValue(db.ref(d, '.info/serverTimeOffset'), s => { fbOffset = s.val() || 0; });
-    return { ...db, db: d, uid: user.uid, at: p => db.ref(d, p) };
+    let key = LS.get('key', '');
+    if (!/^[0-9a-f]{32}$/.test(key)) { key = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); LS.set('key', key); }
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mb-uid|' + key)));
+    return mbClient(key, [...h].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 28));
   })();
   fbP.catch(() => { fbP = null; });
   return fbP;
 }
-// Passwortschutz (siehe database.rules.json): Steht in der Datenbank ein Passwort (cfg/pw – nur in der Firebase-Konsole
-// sichtbar), kommen nur freigeschaltete Geräte an die Lobbys. Freischalten = access/{uid} mit dem richtigen Passwort,
-// das prüft der Server. Das Passwort kommt aus dem Einladungs-Link (#pw=…), dem Speicher dieses Geräts oder wird abgefragt.
-let fbLocked = false;
-// Gast = Mitspieler, Fernseher oder Karte (?l=, ?join, ?tv=, ?b=): kein Passwort – die Datenbank-Regeln schützen nur das Anlegen/Leiten
-const fbGuest = (q => q.has('l') || q.has('join') || q.has('tv') || q.has('b'))(new URLSearchParams(location.search));   // true → Passwort ist aktiv, Einladungs-Links und QR-Codes enthalten es
-{
-  const m = location.hash.match(/[#&]pw=([^&]*)/);
-  if (m) {
-    try { LS.set('pw', decodeURIComponent(m[1])); } catch {}
-    history.replaceState(null, '', location.pathname + location.search);   // Passwort nicht in der Adresszeile stehen lassen
+function mbClient(key, uid) {
+  const conns = new Map(), info = { connected: new Set() };
+  let connected = false;
+  const segs = p => String(p).split('/').filter(Boolean);
+  const clone = v => v == null ? null : JSON.parse(JSON.stringify(v));
+  const getAt = (o, s) => s.reduce((x, k) => x == null ? null : x[k] ?? null, o);
+  // wie der Server: null/leere Zweige entfernen, Server-Zeit einsetzen (lokal geschätzt, bis der Server antwortet)
+  const clean = v => {
+    if (v == null) return null;
+    if (Array.isArray(v)) { const a = v.map(clean); return a.some(x => x != null) ? a : null; }
+    if (typeof v === 'object') {
+      if (v['.sv'] === 'timestamp') return serverNow();
+      const o = {}; for (const [k, x] of Object.entries(v)) { const c = clean(x); if (c != null) o[k] = c; }
+      return Object.keys(o).length ? o : null;
+    }
+    return v;
+  };
+  const setAt = (root, s, val) => {
+    if (!s.length) return clean(val);
+    const top = root && typeof root === 'object' ? root : {};
+    let o = top;
+    for (const k of s.slice(0, -1)) { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; o = o[k]; }
+    if (val == null) { if (Array.isArray(o)) o[s.at(-1)] = null; else delete o[s.at(-1)]; } else o[s.at(-1)] = clean(val);
+    return clean(top);
+  };
+  const snap = v => ({ val: () => clone(v), exists: () => v != null, child: k => snap(getAt(v, segs(k))) });
+  const setConnected = on => {
+    if (on === connected) return; connected = on;
+    for (const cb of info.connected) try { cb(snap(on)); } catch (e) { console.error(e); }
+  };
+  const anyReady = () => [...conns.values()].some(c => c.ready);
+
+  // Eine Verbindung je Lobby. server = Stand laut Server, pend = eigene, noch nicht bestätigte Änderungen;
+  // was die App sieht (view) = server + pend – so wirken eigene Änderungen sofort (wie bei Firebase)
+  class Conn {
+    constructor(code) { Object.assign(this, { code, ws: null, ready: false, server: undefined, view: undefined, pend: [], subs: new Set(), od: new Map(), n: 0, waits: new Map(), retry: 0, gone: false, out: [] }); this.open(); }
+    open() {
+      clearTimeout(this.retryT); clearTimeout(this.idleT);
+      const ws = this.ws = new WebSocket(MB_API.replace(/^http/, 'ws') + '/mb/ws/' + this.code);
+      ws.onopen = () => { if (ws === this.ws) ws.send(JSON.stringify({ t: 'hello', key, t0: Date.now() })); };
+      ws.onmessage = e => { if (ws !== this.ws || e.data === 'pong') return; let m; try { m = JSON.parse(e.data); } catch { return; } this.msg(m); };
+      ws.onclose = ev => {
+        if (ws !== this.ws) return;
+        clearInterval(this.pingT); this.ready = false; this.ws = null;
+        setConnected(anyReady());
+        if (ev.code === 4404) { this.gone = true; this.server = null; this.pend = []; this.fail('gone'); this.refresh(); return; }   // Lobby gibt es nicht (mehr)
+        if (this.closed) return;
+        this.retry++;
+        this.retryT = setTimeout(() => this.open(), Math.min(10000, 300 * 2 ** this.retry));   // Funkloch, Standby: neu verbinden
+      };
+    }
+    msg(m) {
+      if (m.t === 'hi') {
+        const t1 = Date.now(); if (m.t0) fbOffset = m.now - (m.t0 + t1) / 2;
+        this.ready = true; this.retry = 0; this.gone = false; setConnected(true);
+        clearInterval(this.pingT); this.pingT = setInterval(() => { if (this.ws?.readyState === 1) this.ws.send('ping'); }, 25000);
+        for (const [p, v] of this.od) this.raw({ t: 'od', p, v });   // „beim Trennen“ gilt je Verbindung – nach dem Neuverbinden nochmal
+        const out = this.out; this.out = []; for (const o of out) this.raw(o);   // in der Zwischenzeit Geschriebenes nachschicken
+        return;
+      }
+      if (m.t === 'doc') { this.server = m.v; return this.refresh(); }
+      if (m.t === 'w') { for (const [p, v] of m.u) this.server = setAt(clone(this.server), segs(p), v); return this.refresh(); }
+      if (m.t === 'ok' || m.t === 'no') {
+        const w = this.waits.get(m.id); this.waits.delete(m.id);
+        this.pend = this.pend.filter(x => x.id !== m.id);
+        if (m.t === 'no') this.refresh();   // abgelehnt → eigene Änderung zurücknehmen
+        if (w) m.t === 'ok' ? w.res() : w.rej(new Error(m.e === 'gone' ? 'Lobby nicht verfügbar' : 'Keine Berechtigung'));
+        this.idle();
+      }
+    }
+    raw(o) { if (this.ready && this.ws?.readyState === 1) this.ws.send(JSON.stringify(o)); else if (o.id) this.out.push(o); }
+    send(t, p, v, list) {
+      if (this.gone && !this.ws) this.reopen();
+      const id = ++this.n;
+      if (list) this.pend.push({ id, list }), this.refresh();
+      return new Promise((res, rej) => { this.waits.set(id, { res, rej }); this.raw({ t, id, p, v }); });
+    }
+    fail(e) { for (const [, w] of this.waits) w.rej(new Error(e === 'gone' ? 'Lobby nicht verfügbar' : e)); this.waits.clear(); this.out = []; }
+    reopen() { this.gone = false; this.closed = false; this.server = undefined; if (!this.ws) this.open(); }
+    refresh() {
+      if (this.server === undefined) return;
+      let v = clone(this.server);
+      for (const x of this.pend) for (const [p, val] of x.list) v = setAt(v, segs(p), val);
+      this.view = v;
+      for (const s of this.subs) {
+        const cur = getAt(v, s.segs), j = JSON.stringify(cur);
+        if (j === s.last) continue;
+        s.last = j;
+        try { s.cb(snap(cur)); } catch (e) { console.error(e); }
+      }
+      for (const r of this.readyWaits || []) r(); this.readyWaits = [];
+      this.idle();
+    }
+    synced() { return this.server !== undefined ? Promise.resolve() : new Promise((res, rej) => { (this.readyWaits ||= []).push(res); setTimeout(() => rej(new Error('Keine Verbindung zum Server')), 12000); }); }
+    // Nicht mehr gebraucht (keine Beobachter, nichts offen) → nach einer Weile schließen
+    idle() {
+      clearTimeout(this.idleT);
+      if (this.subs.size || this.waits.size || this.od.size) return;
+      this.idleT = setTimeout(() => { if (!this.subs.size && !this.waits.size && !this.od.size) { this.closed = true; this.ws?.close(); conns.delete(this.code); } }, 15000);
+    }
   }
-}
-async function unlockGate(db, d, user) {
-  const uid = user.uid;
-  const open = () => db.get(db.ref(d, 'gate')).then(() => true, e => { if (/permission/i.test(e.message)) return false; throw e; });
-  // 'ok' | 'wrong' | 'net' – ohne Verbindung hängt set() sonst endlos. Großzügige Wartezeit: Beim allerersten Öffnen
-  // (neues Handy, mobiles Netz) dauert der Verbindungsaufbau manchmal lange.
-  // Wichtig: Läuft die Zeit ab, ist der Schreibversuch nicht verloren – Firebase schickt ihn nach, sobald die Verbindung steht.
-  // Darum beim eingetippten Passwort lange warten (max) und nach ein paar Sekunden nur „langsam“ melden (onSlow), statt
-  // „Keine Verbindung“ zu zeigen, obwohl das Passwort kurz danach doch angenommen wird.
-  const once = (pw, max = 20000, onSlow = null) => {
-    const slow = onSlow && setTimeout(onSlow, 6000);
-    return Promise.race([
-      db.set(db.ref(d, 'access/' + uid), pw).then(() => 'ok', e => /permission/i.test(e.message) ? 'wrong' : 'net'),
-      new Promise(r => setTimeout(() => r('net'), max)),
-    ]).finally(() => clearTimeout(slow));
+  const at = p => ({ path: segs(p).join('/') });
+  const where = ref => {   // 'lobbies/CODE/a/b' → [Verbindung, 'a/b']
+    const s = segs(ref.path);
+    if (s[0] !== 'lobbies' || !s[1]) throw new Error('Unbekannter Pfad: ' + ref.path);
+    let c = conns.get(s[1]); if (!c) conns.set(s[1], c = new Conn(s[1]));
+    if (c.closed) c.reopen();
+    return [c, s.slice(2).join('/')];
   };
-  // Abgelehnt? Einmal mit frischer Anmeldung nachfassen – direkt nach der allerersten (anonymen) Anmeldung kann der
-  // Server die Anfrage sonst noch ohne Anmeldung sehen und ein richtiges Passwort ablehnen.
-  const tryPw = async (pw, max, onSlow) => {
-    const r = await once(pw, max, onSlow);
-    if (r !== 'wrong') return r;
-    try { await user.getIdToken(true); } catch {}
-    await new Promise(res => setTimeout(res, 800));
-    return once(pw, max, onSlow);
+  const api = {
+    uid, db: null,
+    at,
+    serverTimestamp: () => ({ '.sv': 'timestamp' }),
+    async get(ref) { const [c, p] = where(ref); await c.synced(); return snap(getAt(c.view, segs(p))); },
+    set(ref, v) { const [c, p] = where(ref); return c.send('set', p, v, [[p, v]]); },
+    update(ref, obj) { const [c, p] = where(ref); return c.send('upd', p, obj, Object.entries(obj).map(([k, v]) => [[p, k].filter(Boolean).join('/'), v])); },
+    remove(ref) { return api.set(ref, null); },
+    onValue(ref, cb) {
+      if (ref.path === '.info/connected') { info.connected.add(cb); cb(snap(connected)); return () => info.connected.delete(cb); }
+      const [c, p] = where(ref), s = { segs: segs(p), cb, last: undefined };
+      c.subs.add(s); clearTimeout(c.idleT);
+      if (c.view !== undefined) { s.last = JSON.stringify(getAt(c.view, s.segs)); cb(snap(getAt(c.view, s.segs))); }
+      return () => { c.subs.delete(s); c.idle(); };
+    },
+    onDisconnect(ref) {
+      const [c, p] = where(ref);
+      return {
+        set: v => { c.od.set(p, v); return c.send('od', p, v); },
+        cancel: () => { for (const k of [...c.od.keys()]) if (k === p || k.startsWith(p + '/')) c.od.delete(k); const r = c.send('odc', p); c.idle(); return r; },
+      };
+    },
+    /** Neue Lobby anlegen (code: abgelaufene Lobby unter demselben Code neu anlegen) → Code */
+    async create(code = null) {
+      const r = await fetch(MB_API + '/mb/room', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, ...(code ? { code } : {}) }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 409) throw new Error('Diese Lobby gehört zu einem anderen Gerät');
+      if (r.status === 429) throw new Error('Heute wurden von hier schon sehr viele Lobbys erstellt – bitte morgen wieder.');
+      if (!r.ok || !j.code) throw new Error('Keine Verbindung zum Server');
+      const c = conns.get(j.code); if (c) { c.closed = true; c.ws?.close(); conns.delete(j.code); }   // alte „gibt es nicht“-Verbindung verwerfen
+      return j.code;
+    },
+    // Nach Standby/Hintergrund: Verbindungen frisch aufbauen (iOS lässt sie sonst manchmal hängen)
+    goOffline() { for (const c of conns.values()) { const w = c.ws; c.ws = null; c.ready = false; clearInterval(c.pingT); try { w?.close(); } catch {} } setConnected(false); },
+    goOnline() { for (const c of conns.values()) if (!c.ws && !c.closed && !c.gone) c.open(); },
   };
-  const saved = LS.get('pw', '');
-  if (await open()) {
-    // Gerät ist schon freigeschaltet. Trotzdem prüfen, ob das gespeicherte Passwort noch gilt – nur dann kommt es in
-    // QR-Codes und Einladungs-Links (vorher fehlte es dort bei jedem, der schon einmal freigeschaltet war).
-    if (saved) { const r = await tryPw(saved, 6000); if (r === 'ok') fbLocked = true; else if (r === 'wrong') LS.del('pw'); }
-    return;
-  }
-  fbLocked = true;
-  if (saved) {
-    let r = await tryPw(saved);
-    if (r === 'net') r = await tryPw(saved);   // langsame Verbindung: Passwort aus dem QR-Code nicht gleich verwerfen
-    if (r === 'ok') return;
-    if (r === 'wrong') LS.del('pw');   // altes Passwort (z. B. inzwischen geändert) – nicht mehr in Einladungen weitergeben
-  }
-  await pwScreen(tryPw);
-}
-// Eigene Seite fürs Passwort (statt des allgemeinen Frage-Fensters): Logo, Feld mit Auge, Fehler direkt darunter.
-// Als modaler Dialog liegt sie über allem – auch über offenen Menüs, falls das Passwort mitten im Spiel geändert wurde.
-function pwScreen(tryPw) {
-  const d = document.createElement('dialog');
-  d.className = 'pw-gate';
-  d.innerHTML = `
-    <label class="lang-pill pw-lang" title="Sprache · Language"><svg class="ic"><use href="#i-globe"/></svg><span>${LANG.toUpperCase()}</span><select aria-label="Sprache">${langOptions()}</select></label>
-    <form class="pw-card glass" novalidate>
-      <div class="pw-logo"><img src="icon-192.png?v=5" alt=""><span class="pw-lock"><svg class="ic"><use href="#i-lock"/></svg></span></div>
-      <h1>Bingo</h1>
-      <p class="pw-text">${tx('Gib das Passwort ein, um mitzuspielen.')}</p>
-      <div class="pw-field">
-        <input type="password" autocomplete="current-password" placeholder="${tx('Passwort')}" maxlength="64" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false">
-        <button type="button" class="pw-eye" aria-label="${tx('Passwort anzeigen')}" title="${tx('Passwort anzeigen')}"><svg class="ic"><use href="#i-eye"/></svg></button>
-      </div>
-      <p class="pw-err" role="alert"></p>
-      <button class="big full pw-go" type="submit">${tx('Weiter')}</button>
-      <p class="pw-foot">${tx('Oder scanne den QR-Code vom Spielleiter – dann geht es ohne Passwort.')}</p>
-    </form>`;
-  document.body.appendChild(d);
-  const form = d.querySelector('form'), inp = d.querySelector('input'), err = d.querySelector('.pw-err'), go = d.querySelector('.pw-go');
-  d.querySelector('select').onchange = e => setLang(e.target.value);
-  d.addEventListener('cancel', e => e.preventDefault());   // Esc schließt nicht – ohne Passwort geht es nicht weiter
-  d.querySelector('.pw-eye').onclick = e => {
-    const show = inp.type === 'password';
-    inp.type = show ? 'text' : 'password';
-    e.currentTarget.querySelector('use').setAttribute('href', show ? '#i-eye-off' : '#i-eye');
-    inp.focus();
-  };
-  inp.oninput = () => { err.textContent = ''; };
-  const fail = msg => {
-    err.textContent = msg;
-    form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake');
-    if (typeof vib === 'function') vib(60);
-    inp.select();
-  };
-  d.showModal();
-  inp.focus();
-  return new Promise(res => {
-    form.onsubmit = async e => {
-      e.preventDefault();
-      const pw = inp.value.trim();
-      if (!pw) return fail(tx('Bitte gib das Passwort ein.'));
-      go.disabled = true; go.innerHTML = '<span class="loader"></span>';
-      const r = await tryPw(pw, 90000, () => { err.textContent = tx('Die Verbindung ist langsam – einen Moment …'); });
-      go.disabled = false; go.textContent = tx('Weiter');
-      if (r !== 'ok') return fail(r === 'wrong' ? tx('Falsches Passwort – bitte nochmal versuchen.') : tx('Keine Verbindung zum Server – bitte nochmal versuchen.'));
-      LS.set('pw', pw);
-      d.classList.add('pw-ok');
-      setTimeout(() => { d.close(); d.remove(); res(); }, 280);
-    };
-  });
-}
-// Beim Start: erst freischalten, dann die Seite zeigen. Wer schon einmal geprüft wurde, sieht die Seite sofort –
-// die Prüfung läuft dann im Hintergrund (fragt nur nach, wenn das Passwort inzwischen geändert wurde).
-// Ohne Verbindung geht es ohne Prüfung weiter – die Lobbys selbst schützt ohnehin der Server.
-async function pageGate() {
-  if (!hasFirebase() || fbGuest) return;
-  const run = () => firebase().then(() => LS.set('pwOk', true), () => {}).finally(() => document.body.classList.remove('pw-locked'));
-  if (LS.get('pwOk', false)) return void run();
-  document.body.classList.add('pw-locked');
-  await run();
+  return api;
 }
 const nameList = names => names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + tx(' und ') + names.at(-1);
 const LOBBY_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -153,19 +185,15 @@ const Lobby = {
   // Neue Lobby für die aktuellen Karten anlegen
   async open(b) {
     const f = await firebase();
-    for (let i = 0; i < 10; i++) {
-      const code = Array.from(crypto.getRandomValues(new Uint8Array(4)), x => LOBBY_CHARS[x % LOBBY_CHARS.length]).join('');
-      if ((await f.get(f.at('lobbies/' + code))).exists()) continue;
-      newMatch();
-      await f.set(f.at('lobbies/' + code), { host: f.uid, created: f.serverTimestamp(), act: f.serverTimestamp(), bingo: b, match: state.match });
-      // Frühere, nicht beendete Lobbys dieses Geräts aufräumen
-      for (const old of LS.get('myLobbies', [])) if (old !== code) f.remove(f.at('lobbies/' + old)).catch(() => {});
-      LS.set('myLobbies', [code]);
-      state.lobby = code; LS.set('lobby', code);
-      this.watch();
-      return code;
-    }
-    throw new Error('Kein freier Lobby-Code gefunden');
+    const code = await f.create();   // Server vergibt den Code; wer anlegt, ist Spielleiter
+    newMatch();
+    await f.update(f.at('lobbies/' + code), { bingo: b, match: state.match });
+    // Frühere, nicht beendete Lobbys dieses Geräts aufräumen
+    for (const old of LS.get('myLobbies', [])) if (old !== code) f.remove(f.at('lobbies/' + old)).catch(() => {});
+    LS.set('myLobbies', [code]);
+    state.lobby = code; LS.set('lobby', code);
+    this.watch();
+    return code;
   },
   // Mitspieler beobachten: Markierungen, online/offline und Bingo-Rufe
   async watch() {
@@ -179,8 +207,8 @@ const Lobby = {
       const snap = await f.get(f.at(`lobbies/${code}/host`));
       if (snap.exists() && snap.val() !== f.uid) throw new Error('Diese Lobby gehört zu einem anderen Gerät');
       if (!state.match) newMatch();
-      // Lobby wurde gelöscht (z. B. aufgeräumt) → mit demselben Code neu anlegen
-      if (!snap.exists()) await f.set(f.at('lobbies/' + code), { host: f.uid, created: f.serverTimestamp(), act: f.serverTimestamp(), bingo: state.bingo, match: state.match });
+      // Lobby gibt es nicht mehr (24 h ohne Änderung, oder noch aus der Firebase-Zeit) → mit demselben Code neu anlegen
+      if (!snap.exists()) { await f.create(code); await f.update(f.at('lobbies/' + code), { bingo: state.bingo, match: state.match }); }
       else if (state.match) await f.set(f.at(`lobbies/${code}/match`), state.match);
       let first = true;
       this.unsub = f.onValue(f.at(`lobbies/${code}/players`), s => {
@@ -213,7 +241,7 @@ const Lobby = {
     } catch {}
   },
   stop() { this.unsub?.(); this.unsub = null; this.players = {}; this.code = null; },
-  // Lebenszeichen: Lobbys ohne Aktivität seit 24 h darf jeder löschen (siehe database.rules.json)
+  // Lebenszeichen: Lobbys ohne Änderung seit 24 h löscht der Server
   touch() {
     const code = this.code; if (!code) return;
     firebase().then(f => f.set(f.at(`lobbies/${code}/act`), f.serverTimestamp())).catch(() => {});
@@ -379,9 +407,7 @@ function renderLobby() {
     </button>`).join('')
     || `<div class="cell muted">${code ? tx('Noch niemand beigetreten.') : tx('Noch keine Lobby.')}</div>`;
   if ($('#playerList')._html !== pl) { $('#playerList')._html = pl; $('#playerList').innerHTML = pl; }   // nur bei Änderung neu zeichnen
-  $('#playerNote').textContent = !hasFirebase()
-    ? 'Für Lobbys mit Live-Sync muss im Code noch das Firebase-Projekt eingetragen werden (FIREBASE_CONFIG). Bis dahin funktionieren die Karten wie bisher über den QR-Code.'
-    : code ? tx('Antippen, um die Karte eines Mitspielers zu prüfen. Markierungen und „Bingo!“ kommen hier live an.')
+  $('#playerNote').textContent = code ? tx('Antippen, um die Karte eines Mitspielers zu prüfen. Markierungen und „Bingo!“ kommen hier live an.')
     : b ? tx('Diese Bingo-Runde läuft ohne Lobby – die Karten kommen über den QR-Code, ohne Live-Sync.')
     : tx('Erstelle Bingo-Karten – mit Lobby treten alle per QR-Code oder Code bei und alles läuft live.');
   $('#bingoSub').textContent = b ? tx('{s} × {s} Karten', { s: b.s }) + (hasJoker(b) ? tx(' mit Joker') : '') + (hasBuzz(b) && code ? ' · ' + tx('🔔 Buzzer') : '') + tx(' · {n} Kategorien', { n: b.k.length }) + (code ? tx(' · antippen zum Einladen') : '') : '';

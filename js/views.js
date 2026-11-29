@@ -136,14 +136,10 @@ function guessState(el, r, g, text = null) {
     : synced ? tx('✓ abgegeben') : pending ? tx('noch nicht abgegeben') : '';
 }
 
-// Gibt es die Lobby und ist sie noch aktiv? Verwaiste Lobbys (24 h ohne Lebenszeichen) werden dabei gelöscht.
-const STALE_MS = 24 * 3600 * 1000;
+// Gibt es die Lobby (mit Karten)? Lobbys ohne Änderung seit 24 h löscht der Server selbst.
 async function lobbyAlive(f, code) {
   const s = await f.get(f.at(`lobbies/${code}`));
-  if (!s.exists() || !s.child('bingo').exists()) return false;
-  const act = s.child('act').val() || s.child('created').val() || 0;
-  if (serverNow() - act > STALE_MS) { f.remove(f.at(`lobbies/${code}`)).catch(() => {}); return false; }
-  return true;
+  return s.exists() && s.child('bingo').exists();
 }
 
 /* Markier-Regel in der Lobby: erst nach der Auflösung (dann weiß man, ob der Tipp richtig war), pro Runde genau ein Feld,
@@ -304,7 +300,7 @@ async function lobbyMode(code, autoName = null) {
       f.onDisconnect(f.at(`${base}/players/${f.uid}/on`)).set(false);
       f.set(f.at(`${base}/players/${f.uid}/on`), true).catch(() => {});
     });
-    // Alle Zustände zuerst anlegen: Firebase kann Rückmeldungen aus dem Zwischenspeicher sofort liefern
+    // Alle Zustände zuerst anlegen: Rückmeldungen können sofort kommen (Lobby schon geladen)
     let curB = null, card = null, mounted = null, wonSent = null, hot = null, leaving = false;
     let curRound = null, lastKey = null, allPlayers = {}, firstPlayers = true, lastGame = null, lastOver = false, cdIv = null;
     let lastPh = null, lastPhKey = null, buzzSent = null, buzzT = null;   // Runden-Box: Countdown-Start erkennen, Buzzer gedrückt

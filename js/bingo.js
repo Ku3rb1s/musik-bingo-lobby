@@ -21,7 +21,7 @@ const cardBase = () => location.protocol === 'https:' && !/^(localhost|127\.|\[:
 // Kompaktes Format (Zeilen statt JSON), damit der QR-Code nicht zu dicht wird
 const bingoUrl = b => cardBase() + '?b=' + b64u.enc([b.g, b.s + (hasJoker(b) ? 'f' : ''), ...b.k.map(k => [k.i, k.c, k.e, k.n].join('|'))].join('\n'));
 // Mit Lobby genügt der kurze Code – die Karten-Daten kommen live vom Server
-const lobbyUrl = code => cardBase() + '?l=' + code;   // ohne Passwort: Mitspieler brauchen keins (nur Leiten ist geschützt)
+const lobbyUrl = code => cardBase() + '?l=' + code;   // Mitspieler brauchen nur den Code
 const joinUrl = b => Lobby.code ? lobbyUrl(Lobby.code) : bingoUrl(b);
 const parseBingo = p => {
   const [g, s, ...rest] = b64u.dec(p).split('\n');

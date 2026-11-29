@@ -1,6 +1,6 @@
 // Mini-Server zum lokalen Testen: node server.js  →  http://127.0.0.1:8888/
 // (wie in den anderen Jukebox-Spielen; start.bat / server.ps1 gehen weiterhin)
-// Wichtig: http://127.0.0.1:8888/ öffnen, nicht localhost – Firebase (Lobby) ist nur für 127.0.0.1 freigegeben.
+// Lobby lokal: Spiele-Hub/worker mit „npx wrangler dev --local --var ENC_DEV:1“ starten und localStorage mb_api darauf setzen (README).
 const http = require('http'), fs = require('fs'), path = require('path');
 const root = __dirname, port = +process.env.PORT || 8888;
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',

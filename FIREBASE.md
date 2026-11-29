@@ -1,4 +1,7 @@
-# Firebase (Bingo-Lobbys)
+# Firebase (Bingo-Lobbys) – wird abgelöst
+
+Seit 4.34.0 (Web) und der nächsten App-Version laufen die Lobbys über den Jukebox-Server (`Spiele-Hub/worker/bingo-room.js`).
+Firebase bleibt nur für ältere, noch nicht aktualisierte Geräte eingeschaltet und kann danach abgeschaltet werden.
 
 Projekt: **musik-bingo-ku3rb1s** – https://console.firebase.google.com/project/musik-bingo-ku3rb1s/overview
 

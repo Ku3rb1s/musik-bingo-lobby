@@ -9,7 +9,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const ic = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
 
 // Bei jedem Update hochzählen (wird unten in den Einstellungen angezeigt)
-const APP_VERSION = '4.33.0', APP_DATE = '29.11.2026';
+const APP_VERSION = '4.34.0', APP_DATE = '29.11.2026';
 
 /* Gemeinsames Spielerprofil der Jukebox-Spiele (Needle Drop, Jukebox): Name von dort vorschlagen,
    hier eingegebenen Namen dorthin übernehmen. Liegt nur lokal auf dem Gerät. */
@@ -37,18 +37,6 @@ const TOKEN_URL = 'https://accounts.spotify.com/api/token';
 const SCOPES = 'streaming user-read-email user-read-private playlist-read-private playlist-read-collaborative user-read-playback-state user-modify-playback-state';
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
 
-// Firebase-Projekt für die Bingo-Lobbys (Realtime Database + anonyme Anmeldung). Auch das ist kein Geheimnis –
-// geschützt wird die Datenbank durch die Regeln in database.rules.json. Bleibt es leer, laufen die Karten
-// wie bisher ohne Server über den Link im QR-Code.
-const FIREBASE_CONFIG = {
-  apiKey: 'AIzaSyAmAfQj1wRPXCkSKJxjv_qhwTbsrL92FRc',
-  authDomain: 'musik-bingo-ku3rb1s.firebaseapp.com',
-  databaseURL: 'https://musik-bingo-ku3rb1s-default-rtdb.europe-west1.firebasedatabase.app',
-  projectId: 'musik-bingo-ku3rb1s',
-  appId: '1:124964911502:web:ff5d409e2bfafd646c0cdf',
-};
-const FIREBASE_VER = '10.12.2';
-const hasFirebase = () => !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.databaseURL);
 
 const DEFAULT_CATS = [
   { id: 'title',  name: 'Titel des Songs',            answer: 'title',  enabled: true, builtin: true },
@@ -116,7 +104,7 @@ const state = {
   settings: Object.assign({ seconds: 30, start: 'begin', beep: true, buzzVol: 0, autoReveal: true, pauseOnReveal: false, mode: 'auto', volume: 80,
     limit: 0, hintMax: 2, hintPP: 0, autoNext: 0, mb: true, theme: 'graphit', lobby: true, games: 0, hostPlays: true }, LS.get('settings', {})),
   bingo: (b => b?.k ? b : null)(LS.get('bingo', null)),   // { g, s, k: [{ i, c, e, n }] } – aktuelle Bingo-Runde
-  lobby: LS.get('lobby', null),     // Code der eigenen Lobby (Firebase), solange Bingo läuft
+  lobby: LS.get('lobby', null),     // Code der eigenen Lobby (Jukebox-Server), solange Bingo läuft
   match: LS.get('match', null),     // Partien & Siege in der Lobby (siehe newMatch)
   partieFrom: LS.get('partieFrom', 0),   // Rundennummer, ab der die aktuelle Partie zählt (für die Bingo-Prüfung)
   mb: LS.get('mb', {}),             // Originaljahre laut MusicBrainz (0 = nichts Besseres gefunden)
@@ -175,7 +163,7 @@ const kStyle = k => {
   return [e, c];
 };
 if (state.bingo) state.bingo.k = state.bingo.k.map(k => { const [e, c] = kStyle(k); return { i: k.i, c: c.slice(1), e, n: k.n }; });
-// Firebase lässt leere Listen/Objekte weg → beim Laden ergänzen
+// Der Lobby-Server lässt leere Listen/Objekte weg (wie früher Firebase) → beim Laden ergänzen
 if (state.match) { state.match.wins ??= {}; state.match.names ??= {}; state.match.won ??= []; state.match.tips ??= {}; }
 let round = null;      // { n, track, cat, phase: 'playing'|'countdown'|'revealed', timeUp }
 let spinning = false;

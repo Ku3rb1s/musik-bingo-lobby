@@ -2,6 +2,11 @@
 
 Die Versionsnummer steht in `js/core.js` (`APP_VERSION`) und unten in den Einstellungen. In `index.html` muss bei jedem Update auch `?v=` an CSS/JS-Dateien erhöht werden.
 
+## 4.34.0 – 29.11.2026
+- Lobbys laufen jetzt über den eigenen Jukebox-Server statt über Firebase – keine Obergrenze von 100 gleichzeitigen Verbindungen mehr
+- Kein Passwort mehr: Wer eine Lobby anlegt, leitet sie (das Gerät bekommt dafür einen geheimen Schlüssel)
+- Nach Funkloch oder Standby verbindet sich die Lobby von selbst wieder; Lobbys ohne Änderung seit 24 Stunden löscht der Server
+
 ## 4.33.0 – 29.11.2026
 - Heißt jetzt einfach „Bingo“
 - Mitspielen braucht kein Passwort mehr – Lobby-Code oder QR-Code reichen. Nur wer eine Lobby leitet, braucht es (einmal pro Gerät).
