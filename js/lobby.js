@@ -41,7 +41,6 @@ const fbGuest = (q => q.has('l') || q.has('join') || q.has('tv') || q.has('b'))(
     history.replaceState(null, '', location.pathname + location.search);   // Passwort nicht in der Adresszeile stehen lassen
   }
 }
-const pwHash = () => fbLocked && LS.get('pw', '') ? '#pw=' + encodeURIComponent(LS.get('pw', '')) : '';
 async function unlockGate(db, d, user) {
   const uid = user.uid;
   const open = () => db.get(db.ref(d, 'gate')).then(() => true, e => { if (/permission/i.test(e.message)) return false; throw e; });

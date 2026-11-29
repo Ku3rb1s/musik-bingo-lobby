@@ -5,6 +5,7 @@ Die Versionsnummer steht in `js/core.js` (`APP_VERSION`) und unten in den Einste
 ## 4.33.0 – 29.11.2026
 - Heißt jetzt einfach „Bingo“
 - Mitspielen braucht kein Passwort mehr – Lobby-Code oder QR-Code reichen. Nur wer eine Lobby leitet, braucht es (einmal pro Gerät).
+- Das Passwort steht nicht mehr in QR-Codes und Einladungs-Links
 
 ## 4.32.1 – 29.11.2026
 - Sicherheit: Symbol und Farbe aus geteilten Karten-Links werden geprüft und maskiert (kein fremder Code über präparierte Links)
