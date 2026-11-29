@@ -52,7 +52,7 @@ function bcell(b, f, cls = '', attrs = '') {
   if (f === '*') return `<div class="bcell free ${cls}" ${attrs}><span class="bi">★</span><span>${tx('Joker')}</span></div>`;
   const k = b.k.find(x => x.i === f) || { a: 'none', n: '?' };
   const [icon, color] = kStyle(k);
-  return `<div class="bcell ${cls}" style="--c:${color}" ${attrs}><span class="bi">${icon}</span><span>${esc(tx(k.n)).replace(/\//g, '/<wbr>')}</span></div>`;   // „Sänger/in“: Umbruch nach dem Schrägstrich
+  return `<div class="bcell ${cls}" style="--c:${esc(color)}" ${attrs}><span class="bi">${esc(icon)}</span><span>${esc(tx(k.n)).replace(/\//g, '/<wbr>')}</span></div>`;   // „Sänger/in“: Umbruch nach dem Schrägstrich
 }
 const catChip = c => `<span class="cat-chip" style="--c:${catStyle(c)[1]}">${catStyle(c)[0]} ${esc(tx(shortCat(c)))}</span>`;
 
@@ -335,7 +335,7 @@ function mountCard(b, el, onWin, sync = null) {
   const lines = bingoLines(b.s);
   let won = false, first = true, hot = null;
   el.no.textContent = st.num;
-  el.legend.innerHTML = b.k.map(k => { const [icon, color] = kStyle(k); return `<span class="cat-chip" style="--c:${color}">${icon} ${esc(tx(k.n))}</span>`; }).join('');
+  el.legend.innerHTML = b.k.map(k => { const [icon, color] = kStyle(k); return `<span class="cat-chip" style="--c:${esc(color)}">${esc(icon)} ${esc(tx(k.n))}</span>`; }).join('');
   const draw = () => {
     const on = new Set(st.marks);
     const isOn = i => fields[i] === '*' || on.has(i);

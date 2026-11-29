@@ -9,7 +9,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const ic = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
 
 // Bei jedem Update hochzählen (wird unten in den Einstellungen angezeigt)
-const APP_VERSION = '4.32.0', APP_DATE = '29.11.2026';
+const APP_VERSION = '4.32.1', APP_DATE = '29.11.2026';
 
 /* Gemeinsames Spielerprofil der Jukebox-Spiele (Needle Drop, Jukebox): Name von dort vorschlagen,
    hier eingegebenen Namen dorthin übernehmen. Liegt nur lokal auf dem Gerät. */
@@ -167,7 +167,13 @@ if (state.cats.some(c => !c.builtin && !c.color)) {
   LS.set('cats', state.cats);
 }
 // Bingo-Felder: Farbe/Symbol stecken direkt im Feld (k.c ohne „#“, k.e), ältere Runden hatten nur den Antworttyp (k.a)
-const kStyle = k => { const base = CAT_STYLE[k.a] || CAT_STYLE.none; return [k.e || base[0], k.c ? '#' + k.c : base[1]]; };
+// Symbol und Farbe kommen auch aus fremden Links (?b=…) und der Lobby → nur ein kurzes Symbol ohne HTML-Zeichen und eine echte Hex-Farbe
+const kStyle = k => {
+  const base = CAT_STYLE[k.a] || CAT_STYLE.none;
+  const e = typeof k.e === 'string' && k.e && !/[<>&"'`=\\]/.test(k.e) ? [...k.e].slice(0, 8).join('') : base[0];
+  const c = typeof k.c === 'string' && /^[0-9a-fA-F]{3,8}$/.test(k.c) ? '#' + k.c : base[1];
+  return [e, c];
+};
 if (state.bingo) state.bingo.k = state.bingo.k.map(k => { const [e, c] = kStyle(k); return { i: k.i, c: c.slice(1), e, n: k.n }; });
 // Firebase lässt leere Listen/Objekte weg → beim Laden ergänzen
 if (state.match) { state.match.wins ??= {}; state.match.names ??= {}; state.match.won ??= []; state.match.tips ??= {}; }
