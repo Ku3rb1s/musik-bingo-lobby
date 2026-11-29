@@ -228,7 +228,7 @@ async function codeMode(note = null) {
         btn.disabled = false; $('#joinMsg').textContent = tx('Lobby „{c}“ gibt es nicht – bitte den Code prüfen.', { c: code });
         return inp.select();
       }
-    } catch (e) { btn.disabled = false; $('#joinMsg').textContent = tx('Keine Verbindung zum Server: {e}', { e: e.message }); return; }
+    } catch (e) { btn.disabled = false; $('#joinMsg').textContent = e.user ? e.message : tx('Keine Verbindung zum Server: {e}', { e: e.message }); return; }
     inp.classList.add('hidden');
     history.replaceState(null, '', location.pathname + '?l=' + code);   // Neuladen landet direkt in der Lobby
     lobbyMode(code, name);
@@ -264,7 +264,7 @@ async function lobbyMode(code, autoName = null) {
       return codeMode(tx('Die Lobby „{c}“ gibt es nicht mehr – gib den neuen Lobby-Code ein.', { c: code }));
     }
     me = (await f.get(meRef)).val();
-  } catch (e) { return msg(tx('Fehler: {e}', { e: e.message })); }
+  } catch (e) { return msg(e.user ? e.message : tx('Fehler: {e}', { e: e.message })); }
   // Zurück zur Code-Eingabe (Lobby geschlossen oder Spiel vorbei)
   const leave = note => {
     LS.set('joinMsg', note);
@@ -565,7 +565,7 @@ async function lobbyMode(code, autoName = null) {
           await f.set(meRef, me);
           LS.set('name', typed); sharedName.set(typed);   // für das nächste Mal den eingegebenen Namen merken (ohne „ 2“)
           start();
-        } catch (err) { msg(tx('Beitreten fehlgeschlagen: {e}', { e: err.message })); showPicker(name); }
+        } catch (err) { msg(err.user ? err.message : tx('Beitreten fehlgeschlagen: {e}', { e: err.message })); if (!err.user) showPicker(name); }
       });
     } catch (e) { btn.disabled = false; msg(tx('Fehler: {e}', { e: e.message })); }
   };
@@ -592,7 +592,8 @@ async function tvMode(code) {
   show(`<div class="tv-idle">${tx('Verbinde …')}</div>`);
   let f;
   try { f = await firebase(); } catch (e) { return show(`<div class="tv-idle">${tx('Keine Verbindung: {e}', { e: esc(e.message) })}</div>`); }
-  if (!await lobbyAlive(f, code).catch(() => false)) return show(`<div class="tv-idle">${tx('Die Lobby „{c}“ gibt es nicht.', { c: esc(code) })}</div>`);
+  let alive; try { alive = await lobbyAlive(f, code); } catch (e) { if (e.user) return show(`<div class="tv-idle">${esc(e.message)}</div>`); }
+  if (!alive) return show(`<div class="tv-idle">${tx('Die Lobby „{c}“ gibt es nicht.', { c: esc(code) })}</div>`);
   loadQrLib().then(qrcode => { const q = qrcode(0, 'L'); q.addData(lobbyUrl(code)); q.make(); $('#tvQr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }).catch(() => {});
   const base = `lobbies/${code}`;
   let r = null, players = {}, match = null, cdIv = null, ended = false;

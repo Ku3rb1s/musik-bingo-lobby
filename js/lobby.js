@@ -29,6 +29,14 @@ function firebase() {
   fbP.catch(() => { fbP = null; });
   return fbP;
 }
+// Fehler, deren Text man so zeigen kann (Lobby voll, zu viele falsche Codes …)
+const userErr = m => Object.assign(new Error(m), { user: true });
+const MB_RATE = 30;   // Nachrichten je 10 s und Verbindung (Server-Bremse: 40, bingo-room.js RATE_N)
+const MB_ERR = {
+  full: () => tx('Die Lobby ist voll.'),
+  codes: () => tx('Zu viele falsche Codes – versuch es in einer Stunde wieder.'),
+  many: () => tx('Aus diesem Netz sind schon sehr viele in der Lobby – mehr geht nicht.'),
+};
 function mbClient(key, uid) {
   const conns = new Map(), info = { connected: new Set() };
   let connected = false;
@@ -64,7 +72,7 @@ function mbClient(key, uid) {
   // Eine Verbindung je Lobby. server = Stand laut Server, pend = eigene, noch nicht bestätigte Änderungen;
   // was die App sieht (view) = server + pend – so wirken eigene Änderungen sofort (wie bei Firebase)
   class Conn {
-    constructor(code) { Object.assign(this, { code, ws: null, ready: false, server: undefined, view: undefined, pend: [], subs: new Set(), od: new Map(), n: 0, waits: new Map(), retry: 0, gone: false, out: [] }); this.open(); }
+    constructor(code) { Object.assign(this, { sent: new Map(), code, ws: null, ready: false, server: undefined, view: undefined, pend: [], subs: new Set(), od: new Map(), n: 0, waits: new Map(), retry: 0, gone: false, out: [] }); this.open(); }
     open() {
       clearTimeout(this.retryT); clearTimeout(this.idleT);
       const ws = this.ws = new WebSocket(MB_API.replace(/^http/, 'ws') + '/mb/ws/' + this.code);
@@ -72,12 +80,15 @@ function mbClient(key, uid) {
       ws.onmessage = e => { if (ws !== this.ws || e.data === 'pong') return; let m; try { m = JSON.parse(e.data); } catch { return; } this.msg(m); };
       ws.onclose = ev => {
         if (ws !== this.ws) return;
+        const why = this.why; this.why = null;
         clearInterval(this.pingT); this.ready = false; this.ws = null;
         setConnected(anyReady());
         if (ev.code === 4404) { this.gone = true; this.server = null; this.pend = []; this.fail('gone'); this.refresh(); return; }   // Lobby gibt es nicht (mehr)
+        if (MB_ERR[why]) { this.closed = true; this.fail(MB_ERR[why]()); return; }   // Lobby voll / zu viele falsche Codes: erst beim nächsten Versuch wieder
         if (this.closed) return;
-        this.retry++;
-        this.retryT = setTimeout(() => this.open(), Math.min(10000, 300 * 2 ** this.retry));   // Funkloch, Standby: neu verbinden
+        // zu viele Nachrichten (slow) oder kurz gesperrt (blocked): still neu verbinden, ohne Meldung
+        const wait = why === 'blocked' ? 20000 + Math.random() * 10000 : why === 'slow' ? 1500 + Math.random() * 1500 : Math.min(10000, 300 * 2 ** ++this.retry);
+        this.retryT = setTimeout(() => this.open(), wait);   // Funkloch, Standby: neu verbinden
       };
     }
     msg(m) {
@@ -86,28 +97,67 @@ function mbClient(key, uid) {
         this.ready = true; this.retry = 0; this.gone = false; setConnected(true);
         clearInterval(this.pingT); this.pingT = setInterval(() => { if (this.ws?.readyState === 1) this.ws.send('ping'); }, 25000);
         for (const [p, v] of this.od) this.raw({ t: 'od', p, v });   // „beim Trennen“ gilt je Verbindung – nach dem Neuverbinden nochmal
-        const out = this.out; this.out = []; for (const o of out) this.raw(o);   // in der Zwischenzeit Geschriebenes nachschicken
+        // Unbestätigtes (Verbindung brach ab, bevor der Server antwortete) und in der Zwischenzeit Geschriebenes nachschicken – wie Firebase
+        const again = [...this.sent.values(), ...this.out]; this.sent.clear(); this.out = [];
+        for (const o of again) this.queue(o);
+        this.drain();
         return;
       }
+      if (m.t === 'err') { this.why = m.e; return; }   // Grund fürs gleich folgende Schließen
       if (m.t === 'doc') { this.server = m.v; return this.refresh(); }
       if (m.t === 'w') { for (const [p, v] of m.u) this.server = setAt(clone(this.server), segs(p), v); return this.refresh(); }
       if (m.t === 'ok' || m.t === 'no') {
-        const w = this.waits.get(m.id); this.waits.delete(m.id);
+        const w = this.waits.get(m.id); this.waits.delete(m.id); this.sent.delete(m.id);
         this.pend = this.pend.filter(x => x.id !== m.id);
         if (m.t === 'no') this.refresh();   // abgelehnt → eigene Änderung zurücknehmen
-        if (w) m.t === 'ok' ? w.res() : w.rej(new Error(m.e === 'gone' ? 'Lobby nicht verfügbar' : 'Keine Berechtigung'));
+        if (w) m.t === 'ok' ? w.res() : w.rej(MB_ERR[m.e] ? userErr(MB_ERR[m.e]()) : new Error(m.e === 'gone' ? 'Lobby nicht verfügbar' : 'Keine Berechtigung'));
         this.idle();
       }
     }
-    raw(o) { if (this.ready && this.ws?.readyState === 1) this.ws.send(JSON.stringify(o)); else if (o.id) this.out.push(o); }
+    // Höchstens MB_RATE Nachrichten in 10 s (der Server schließt sonst die Verbindung) – Überzähliges wartet kurz in der Schlange
+    raw(o) {
+      if (!o.id) { if (this.ready && this.ws?.readyState === 1) this.ws.send(JSON.stringify(o)); return; }
+      this.queue(o); this.drain();
+    }
+    queue(o) {
+      if (!o.id) return;
+      // Ein älterer, noch nicht gesendeter Wert für dieselbe Stelle wird ersetzt (z. B. viele Runden-Stände während eines Funklochs) –
+      // so kommt beim Neuverbinden keine Nachrichten-Flut; das alte Versprechen erfüllt der neue Wert mit
+      if (o.t === 'set') {
+        const i = this.out.findIndex(x => x.t === 'set' && x.p === o.p);
+        if (i >= 0) {
+          const old = this.out.splice(i, 1)[0], w = this.waits.get(old.id), nw = this.waits.get(o.id);
+          this.waits.delete(old.id); this.pend = this.pend.filter(x => x.id !== old.id);
+          if (w && nw) this.waits.set(o.id, { res: () => { w.res(); nw.res(); }, rej: e => { w.rej(e); nw.rej(e); } });
+        }
+      }
+      this.out.push(o);
+    }
+    drain() {
+      clearTimeout(this.drainT);
+      if (!this.ready || this.ws?.readyState !== 1) return;
+      const now = Date.now();
+      this.stamps = (this.stamps || []).filter(t => now - t < 10000);
+      while (this.out.length && this.stamps.length < MB_RATE) {
+        const o = this.out.shift();
+        this.sent.set(o.id, o); this.stamps.push(now);
+        this.ws.send(JSON.stringify(o));
+      }
+      if (this.out.length) this.drainT = setTimeout(() => this.drain(), 10000 - (now - this.stamps[0]) + 20);
+    }
     send(t, p, v, list) {
       if (this.gone && !this.ws) this.reopen();
       const id = ++this.n;
       if (list) this.pend.push({ id, list }), this.refresh();
       return new Promise((res, rej) => { this.waits.set(id, { res, rej }); this.raw({ t, id, p, v }); });
     }
-    fail(e) { for (const [, w] of this.waits) w.rej(new Error(e === 'gone' ? 'Lobby nicht verfügbar' : e)); this.waits.clear(); this.out = []; }
-    reopen() { this.gone = false; this.closed = false; this.server = undefined; if (!this.ws) this.open(); }
+    fail(e) {
+      this.sent.clear();
+      const err = typeof e === 'string' && e !== 'gone' && !MB_ERR[e] ? userErr(e) : new Error(e === 'gone' ? 'Lobby nicht verfügbar' : e);
+      for (const [, w] of this.waits) w.rej(err); this.waits.clear(); this.out = []; this.pend = [];
+      if (e !== 'gone') { for (const r of this.syncWaits || []) r.rej(err); this.syncWaits = []; }   // „gibt es nicht“ ist eine Antwort (refresh)
+    }
+    reopen() { this.gone = false; this.closed = false; this.server = undefined; this.why = null; if (!this.ws) this.open(); }
     refresh() {
       if (this.server === undefined) return;
       let v = clone(this.server);
@@ -119,10 +169,10 @@ function mbClient(key, uid) {
         s.last = j;
         try { s.cb(snap(cur)); } catch (e) { console.error(e); }
       }
-      for (const r of this.readyWaits || []) r(); this.readyWaits = [];
+      for (const r of this.syncWaits || []) r.res(); this.syncWaits = [];
       this.idle();
     }
-    synced() { return this.server !== undefined ? Promise.resolve() : new Promise((res, rej) => { (this.readyWaits ||= []).push(res); setTimeout(() => rej(new Error('Keine Verbindung zum Server')), 12000); }); }
+    synced() { return this.server !== undefined ? Promise.resolve() : new Promise((res, rej) => { (this.syncWaits ||= []).push({ res, rej }); setTimeout(() => rej(new Error('Keine Verbindung zum Server')), 12000); }); }
     // Nicht mehr gebraucht (keine Beobachter, nichts offen) → nach einer Weile schließen
     idle() {
       clearTimeout(this.idleT);
@@ -244,6 +294,8 @@ const Lobby = {
   // Lebenszeichen: Lobbys ohne Änderung seit 24 h löscht der Server
   touch() {
     const code = this.code; if (!code) return;
+    if (Date.now() - (this.touchedAt || 0) < 600000) return;   // der Server merkt sich jede Änderung selbst – „act“ nur selten (spart Nachrichten)
+    this.touchedAt = Date.now();
     firebase().then(f => f.set(f.at(`lobbies/${code}/act`), f.serverTimestamp())).catch(() => {});
   },
   write(path, val) {

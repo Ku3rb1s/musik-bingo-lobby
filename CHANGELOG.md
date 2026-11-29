@@ -2,6 +2,10 @@
 
 Die Versionsnummer steht in `js/core.js` (`APP_VERSION`) und unten in den Einstellungen. In `index.html` muss bei jedem Update auch `?v=` an CSS/JS-Dateien erhöht werden.
 
+## 4.34.1 – 29.11.2026
+- Lobby-Server gegen Missbrauch geschützt: Nachrichten-Bremse je Verbindung, höchstens 200 Verbindungen je Lobby, höchstens 10 neue Mitspieler je Internetanschluss und Lobby, Bremse bei sehr vielen falschen Codes (ab 30 pro Stunde)
+- Normales Spielen merkt davon nichts: die App schickt höchstens 30 Nachrichten in 10 Sekunden, fasst Wartendes zusammen und schickt nach einem Verbindungsabbruch Unbestätigtes nochmal
+
 ## 4.34.0 – 29.11.2026
 - Lobbys laufen jetzt über den eigenen Jukebox-Server statt über Firebase – keine Obergrenze von 100 gleichzeitigen Verbindungen mehr
 - Kein Passwort mehr: Wer eine Lobby anlegt, leitet sie (das Gerät bekommt dafür einen geheimen Schlüssel)
