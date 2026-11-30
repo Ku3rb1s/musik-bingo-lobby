@@ -4,7 +4,7 @@
 // - Dateien mit ?v= und Schriften: sofort aus dem Speicher, im Hintergrund trotzdem nachgeladen
 //   (wurde beim Update einmal vergessen, ?v= zu erhöhen, ist spätestens beim nächsten Öffnen alles aktuell)
 // - alles andere: zuerst Netz, Speicher nur als Ersatz ohne Netz
-// Fremde Server (Spotify, Deezer, Jukebox-Server, …) und Dateien anderer Spiele bleiben unberührt.
+// Fremde Server (Spotify, Firebase, Deezer, …) und Dateien anderer Spiele bleiben unberührt.
 // Alle Spiele liegen auf derselben Adresse (ku3rb1s.github.io) – darum trägt jeder Speicher das Kürzel des Spiels.
 const PREFIX = 'mb-', CACHE = PREFIX + '1';
 const SCOPE = new URL(self.registration.scope).pathname;
