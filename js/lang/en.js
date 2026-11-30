@@ -175,7 +175,7 @@
     "Keine Berechtigung": "Not allowed",
     "Die Lobby ist voll.": "The lobby is full.",
     "Zu viele falsche Codes – versuch es in einer Stunde wieder.": "Too many wrong codes – try again in an hour.",
-    "Aus diesem Netz sind schon sehr viele in der Lobby – mehr geht nicht.": "Lots of people from this network are already in the lobby – no more can join.",
+    "Gerade kommen sehr viele aus diesem Netz dazu – versuch es in einer Minute nochmal.": "Lots of people from this network are joining right now – try again in a minute.",
     "Diese Lobby gehört zu einem anderen Gerät": "This lobby belongs to another device",
     "Diese neue Karte nehmen": "Take this new card",
     "Diesen Browser": "This browser",

@@ -33,7 +33,7 @@ const MB_RATE = 30;   // Nachrichten je 10 s und Verbindung (Server-Bremse: 40, 
 const MB_ERR = {
   full: () => tx('Die Lobby ist voll.'),
   codes: () => tx('Zu viele falsche Codes – versuch es in einer Stunde wieder.'),
-  many: () => tx('Aus diesem Netz sind schon sehr viele in der Lobby – mehr geht nicht.'),
+  many: () => tx('Gerade kommen sehr viele aus diesem Netz dazu – versuch es in einer Minute nochmal.'),
 };
 function mbClient(key, uid) {
   const conns = new Map(), info = { connected: new Set() };
@@ -81,7 +81,11 @@ function mbClient(key, uid) {
         const why = this.why; this.why = null;
         clearInterval(this.pingT); this.ready = false; this.ws = null;
         setConnected(anyReady());
-        if (ev.code === 4404) { this.gone = true; this.server = null; this.pend = []; this.fail('gone'); this.refresh(); return; }   // Lobby gibt es nicht (mehr)
+        if (ev.code === 4404) {   // Lobby gibt es nicht (mehr) – wer noch zuschaut (Fernseher), fragt jede Minute nach (Spielleiter kann sie neu öffnen)
+          this.gone = true; this.server = null; this.pend = []; this.fail('gone'); this.refresh();
+          clearTimeout(this.goneT); this.goneT = setTimeout(() => { if (this.gone && !this.ws && this.subs.size) this.reopen(); }, 60000);
+          return;
+        }   // Lobby gibt es nicht (mehr)
         if (MB_ERR[why]) { this.closed = true; this.fail(MB_ERR[why]()); return; }   // Lobby voll / zu viele falsche Codes: erst beim nächsten Versuch wieder
         if (this.closed) return;
         // zu viele Nachrichten (slow) oder kurz gesperrt (blocked): still neu verbinden, ohne Meldung
@@ -103,7 +107,8 @@ function mbClient(key, uid) {
       }
       if (m.t === 'err') { this.why = m.e; return; }   // Grund fürs gleich folgende Schließen
       if (m.t === 'doc') { this.server = m.v; return this.refresh(); }
-      if (m.t === 'w') { for (const [p, v] of m.u) this.server = setAt(clone(this.server), segs(p), v); return this.refresh(); }
+      // Änderungen erst nach dem ganzen Stand (doc) – sonst hielte ein Bruchstück die Lobby für „gibt es nicht“
+      if (m.t === 'w') { if (this.server === undefined) return; for (const [p, v] of m.u) this.server = setAt(clone(this.server), segs(p), v); return this.refresh(); }
       if (m.t === 'ok' || m.t === 'no') {
         const w = this.waits.get(m.id); this.waits.delete(m.id); this.sent.delete(m.id);
         this.pend = this.pend.filter(x => x.id !== m.id);

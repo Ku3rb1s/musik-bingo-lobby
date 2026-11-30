@@ -174,7 +174,7 @@
     "Keine Berechtigung": "Ikke tillatt",
     "Die Lobby ist voll.": "Lobbyen er full.",
     "Zu viele falsche Codes – versuch es in einer Stunde wieder.": "For mange feil koder – prøv igjen om en time.",
-    "Aus diesem Netz sind schon sehr viele in der Lobby – mehr geht nicht.": "Svært mange fra dette nettverket er allerede i lobbyen – flere kan ikke bli med.",
+    "Gerade kommen sehr viele aus diesem Netz dazu – versuch es in einer Minute nochmal.": "Svært mange fra dette nettverket blir med akkurat nå – prøv igjen om et minutt.",
     "Diese Lobby gehört zu einem anderen Gerät": "Denne lobbyen tilhører en annen enhet",
     "Diese neue Karte nehmen": "Ta dette nye kortet",
     "Diesen Browser": "Denne nettleseren",

@@ -175,7 +175,7 @@
     "Keine Berechtigung": "Non autorisé",
     "Die Lobby ist voll.": "Le salon est plein.",
     "Zu viele falsche Codes – versuch es in einer Stunde wieder.": "Trop de codes erronés – réessaie dans une heure.",
-    "Aus diesem Netz sind schon sehr viele in der Lobby – mehr geht nicht.": "Beaucoup de personnes de ce réseau sont déjà dans le salon – impossible d’en ajouter.",
+    "Gerade kommen sehr viele aus diesem Netz dazu – versuch es in einer Minute nochmal.": "Beaucoup de personnes de ce réseau rejoignent en ce moment – réessaie dans une minute.",
     "Diese Lobby gehört zu einem anderen Gerät": "Ce salon appartient à un autre appareil",
     "Diese neue Karte nehmen": "Prendre cette nouvelle carte",
     "Diesen Browser": "Ce navigateur",

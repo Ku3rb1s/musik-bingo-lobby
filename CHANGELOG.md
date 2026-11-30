@@ -2,6 +2,13 @@
 
 Die Versionsnummer steht in `js/core.js` (`APP_VERSION`) und unten in den Einstellungen. In `index.html` muss bei jedem Update auch `?v=` an CSS/JS-Dateien erhöht werden.
 
+## 4.34.4 – 30.11.2026
+- Lobby: Auf einer Party im selben WLAN können jetzt alle beitreten (vorher war nach 10 Spielern aus einem Netz Schluss)
+- „Neue Partie“ löscht die Markierungen auch bei mehr als 15 Mitspielern
+- Beim Beitreten wird die Lobby nicht mehr fälschlich als „gibt es nicht“ gemeldet, wenn gerade andere markieren
+- Wer nach Standby oder Netzwechsel wieder da ist, steht nicht mehr als „offline“ in der Liste
+- Fernseher-Ansicht: Öffnet der Spielleiter die Lobby neu, verbindet sie sich von selbst wieder
+
 ## 4.34.3 – 29.11.2026
 - Originaljahr: wenn MusicBrainz sehr langsam antwortet, wird erneut gefragt statt aufzugeben (z. B. „Just A Girl“ von einem Best-of-Album: 1995 statt 2003)
 

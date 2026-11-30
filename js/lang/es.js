@@ -175,7 +175,7 @@
     "Keine Berechtigung": "No permitido",
     "Die Lobby ist voll.": "La sala está llena.",
     "Zu viele falsche Codes – versuch es in einer Stunde wieder.": "Demasiados códigos incorrectos – vuelve a intentarlo en una hora.",
-    "Aus diesem Netz sind schon sehr viele in der Lobby – mehr geht nicht.": "Ya hay muchas personas de esta red en la sala – no pueden entrar más.",
+    "Gerade kommen sehr viele aus diesem Netz dazu – versuch es in einer Minute nochmal.": "Ahora mismo se unen muchas personas de esta red – inténtalo de nuevo en un minuto.",
     "Diese Lobby gehört zu einem anderen Gerät": "Este lobby pertenece a otro dispositivo",
     "Diese neue Karte nehmen": "Elegir este cartón nuevo",
     "Diesen Browser": "Este navegador",
