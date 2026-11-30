@@ -9,7 +9,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const ic = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
 
 // Bei jedem Update hochzählen (wird unten in den Einstellungen angezeigt)
-const APP_VERSION = '4.34.4', APP_DATE = '30.11.2026';
+const APP_VERSION = '4.35.0', APP_DATE = '30.11.2026';
 
 /* Gemeinsames Spielerprofil der Jukebox-Spiele (Needle Drop, Jukebox): Name von dort vorschlagen,
    hier eingegebenen Namen dorthin übernehmen. Liegt nur lokal auf dem Gerät. */
@@ -44,8 +44,8 @@ const DEFAULT_CATS = [
   { id: 'artist', name: 'Band / Sänger(in)',          answer: 'artist', enabled: true, builtin: true },
   { id: 'decade', name: 'Aus welchem Jahrzehnt?',     answer: 'decade', enabled: true, builtin: true },
   { id: 'range3', name: 'Erscheinungsjahr ± 3 Jahre', answer: 'range', tol: 3, enabled: true, builtin: true },
-  // Neu (4.3.0): Antwort kommt von MusicBrainz – von Haus aus ausgeschaltet
-  { id: 'country', name: 'Aus welchem Land kommt der Künstler?', answer: 'country', enabled: false, builtin: true },
+  // Neu (4.3.0): Antwort kommt von MusicBrainz – Herkunftsland seit 4.35.0 von Haus aus an, Band/Solo und Sänger/in aus
+  { id: 'country', name: 'Aus welchem Land kommt der Künstler?', answer: 'country', enabled: true, builtin: true },
   { id: 'kind', name: 'Band oder Solo?', answer: 'kind', enabled: false, builtin: true },
   { id: 'gender', name: 'Sänger oder Sängerin?', answer: 'gender', enabled: false, builtin: true },
   // Neu (4.12.8): Album laut Spotify (bei Best-of/Sampler steht dort die Zusammenstellung) – von Haus aus ausgeschaltet
@@ -145,10 +145,16 @@ if (!LS.get('buzzOff1', false)) { state.settings.buzzSound = false; LS.set('sett
   if (raw.buzzVol == null) s.buzzVol = raw.buzzSound ? 2 : 0;
   if ('hints' in s || 'buzzSound' in s) { delete s.hints; delete s.buzzSound; LS.set('settings', s); }
 }
-// Neue Standard-Kategorien auch bei bestehenden Spielern ergänzen – so, wie sie ausgeliefert werden (Herkunftsland: aus)
+// Neue Standard-Kategorien auch bei bestehenden Spielern ergänzen – so, wie sie ausgeliefert werden
 if (DEFAULT_CATS.some(d => !state.cats.some(c => c.id === d.id))) {
   for (const d of DEFAULT_CATS) if (!state.cats.some(c => c.id === d.id)) state.cats.push(structuredClone(d));
   LS.set('cats', state.cats);
+}
+// 4.35.0: Herkunftsland ist jetzt Standard – einmalig auch bei bestehenden Spielern einschalten (danach zählt ihre Wahl; die App macht dasselbe)
+if (!LS.get('catsV', 0)) {
+  const c = state.cats.find(c => c.id === 'country');
+  if (c) c.enabled = true;
+  LS.set('cats', state.cats); LS.set('catsV', 1);
 }
 if (state.cats.some(c => !c.builtin && !c.color)) {
   state.cats.forEach((c, i) => { if (!c.builtin && !c.color) assignStyle(c, state.cats.slice(0, i)); });

@@ -2,6 +2,9 @@
 
 Die Versionsnummer steht in `js/core.js` (`APP_VERSION`) und unten in den Einstellungen. In `index.html` muss bei jedem Update auch `?v=` an CSS/JS-Dateien erhöht werden.
 
+## 4.35.0 – 30.11.2026
+- Kategorie „Herkunftsland“ (Aus welchem Land kommt der Künstler?) ist jetzt von Haus aus dabei – einmalig auch bei allen eingeschaltet, die sie bisher aus hatten. Ausschalten geht wie immer unter Einstellungen → Kategorien
+
 ## 4.34.4 – 30.11.2026
 - Lobby: Auf einer Party im selben WLAN können jetzt alle beitreten (vorher war nach 10 Spielern aus einem Netz Schluss)
 - „Neue Partie“ löscht die Markierungen auch bei mehr als 15 Mitspielern
