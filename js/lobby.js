@@ -81,9 +81,11 @@ function mbClient(key, uid) {
         const why = this.why; this.why = null;
         clearInterval(this.pingT); this.ready = false; this.ws = null;
         setConnected(anyReady());
-        if (ev.code === 4404) {   // Lobby gibt es nicht (mehr) – wer noch zuschaut (Fernseher), fragt jede Minute nach (Spielleiter kann sie neu öffnen)
+        if (ev.code === 4404) {   // Lobby gibt es nicht (mehr) – wer noch zuschaut (Fernseher), fragt nach (Spielleiter kann sie neu öffnen):
+          // erst nach 1 Minute, dann immer seltener (2, 4, 8 … höchstens 15 Minuten) – offene Handys sollen den Server nicht dauernd fragen
           this.gone = true; this.server = null; this.pend = []; this.fail('gone'); this.refresh();
-          clearTimeout(this.goneT); this.goneT = setTimeout(() => { if (this.gone && !this.ws && this.subs.size) this.reopen(); }, 60000);
+          const waitGone = Math.min(15 * 60000, 60000 * 2 ** (this.goneN = (this.goneN || 0) + 1) / 2);
+          clearTimeout(this.goneT); this.goneT = setTimeout(() => { if (this.gone && !this.ws && this.subs.size) this.reopen(); }, waitGone);
           return;
         }   // Lobby gibt es nicht (mehr)
         if (MB_ERR[why]) { this.closed = true; this.fail(MB_ERR[why]()); return; }   // Lobby voll / zu viele falsche Codes: erst beim nächsten Versuch wieder
@@ -96,7 +98,7 @@ function mbClient(key, uid) {
     msg(m) {
       if (m.t === 'hi') {
         const t1 = Date.now(); if (m.t0) clockOffset = m.now - (m.t0 + t1) / 2;
-        this.ready = true; this.retry = 0; this.gone = false; setConnected(true);
+        this.ready = true; this.retry = 0; this.gone = false; this.goneN = 0; setConnected(true);
         clearInterval(this.pingT); this.pingT = setInterval(() => { if (this.ws?.readyState === 1) this.ws.send('ping'); }, 25000);
         for (const [p, v] of this.od) this.raw({ t: 'od', p, v });   // „beim Trennen“ gilt je Verbindung – nach dem Neuverbinden nochmal
         // Unbestätigtes (Verbindung brach ab, bevor der Server antwortete) und in der Zwischenzeit Geschriebenes nachschicken

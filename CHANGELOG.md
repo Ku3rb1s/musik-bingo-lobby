@@ -2,6 +2,9 @@
 
 Die Versionsnummer steht in `js/core.js` (`APP_VERSION`) und unten in den Einstellungen. In `index.html` muss bei jedem Update auch `?v=` an CSS/JS-Dateien erhöht werden.
 
+## 4.35.1 – 30.11.2026
+- Ist eine Lobby beendet, fragen offene Handys und der Fernseher nur noch immer seltener nach, ob sie wieder da ist (statt jede Minute)
+
 ## 4.35.0 – 30.11.2026
 - Kategorie „Herkunftsland“ (Aus welchem Land kommt der Künstler?) ist jetzt von Haus aus dabei – einmalig auch bei allen eingeschaltet, die sie bisher aus hatten. Ausschalten geht wie immer unter Einstellungen → Kategorien
 
