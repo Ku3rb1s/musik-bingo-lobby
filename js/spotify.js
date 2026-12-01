@@ -477,17 +477,7 @@ const Player = {
         }
       }
     } else if (this.mode === 'connect') {
-      let d = await this.connectDevice();
-      try {
-        await api(`/me/player/play?device_id=${d.id}`, { method: 'PUT', body });
-      } catch (e) {
-        if (e.status !== 404 && e.status !== 502) throw e;
-        // Gerät war kurz weg (Spotify-App im Hintergrund) → Liste neu holen und einmal erneut versuchen
-        this.connectDev = null;
-        d = await this.connectDevice();
-        try { await api(`/me/player/play?device_id=${d.id}`, { method: 'PUT', body }); }
-        catch (e2) { this.connectDev = null; if (e2.status === 404) throw wakeError(tx('„{d}“ ist gerade nicht erreichbar.', { d: d.name })); throw e2; }
-      }
+      await this.connectSend('/me/player/play', body);
       this.startSync();
     } else {
       this.lastUpdate = null;
@@ -531,6 +521,22 @@ const Player = {
     try { await this.sdk.connect(); } catch {}
     for (let i = 0; i < 25 && !this.deviceId; i++) await sleep(200);
     if (!this.deviceId) throw new Error(tx('Browser-Player nicht bereit – lade die Seite neu'));
+  },
+  // An das Spotify-Gerät schicken. Schläft die Spotify-App (iPhone, ein paar Sekunden pausiert im Hintergrund), antwortet Spotify
+  // mit 404 oder 502 (Bad Gateway) – dann bis zu dreimal kurz warten und erneut versuchen, dabei nie auf ein anderes, fest gewähltes Gerät ausweichen.
+  async connectSend(path, body) {
+    let d = await this.connectDevice();
+    for (let i = 0; ; i++) {
+      try { return await api(`${path}?device_id=${d.id}`, { method: 'PUT', ...(body ? { body } : {}) }); }
+      catch (e) {
+        if (e.status !== 404 && e.status !== 502) throw e;
+        if (i >= 3) { this.connectDev = null; throw wakeError(tx('„{d}“ ist gerade nicht erreichbar.', { d: d.name })); }
+        await sleep([700, 1500, 3000][i]);
+        const devs = await getDevices().catch(() => []);
+        d = devs.find(x => x.id === d.id) || (state.settings.device ? d : devs.find(x => x.is_active) || devs[0] || d);
+        this.connectDev = d;
+      }
+    }
   },
   async connectDevice() {
     if (this.connectDev) return this.connectDev;
@@ -584,11 +590,12 @@ const Player = {
         if (!this.connectDev) return;
         const s = await this.syncState();
         const play = !s?.is_playing;
-        await api(`/me/player/${play ? 'play' : 'pause'}?device_id=${this.connectDev.id}`, { method: 'PUT' });
+        if (play) await this.connectSend('/me/player/play');
+        else await api(`/me/player/pause?device_id=${this.connectDev.id}`, { method: 'PUT' });
         this.playing = play;
       } else { this.embed?.togglePlay(); this.playing = !this.playing; }
     } catch (e) {
-      if (this.mode === 'connect' && e.status === 404) return offerSpotifyWake(tx('Spotify ist gerade nicht erreichbar.'));
+      if (this.mode === 'connect' && (e.status === 404 || e.status === 502 || e.wake)) return offerSpotifyWake(e.wake ? e.message : tx('Spotify ist gerade nicht erreichbar.'));
       toast(tx('Wiedergabe-Fehler: {e}', { e: e.message }), 9000, { label: tx('Wiedergabe einstellen'), fn: () => openSheet('sheetSettings', 'play') });
     }
     renderPlayState();
