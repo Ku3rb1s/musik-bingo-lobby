@@ -2,6 +2,10 @@
 
 Die Versionsnummer steht in `js/core.js` (`APP_VERSION`) und unten in den Einstellungen. In `index.html` muss bei jedem Update auch `?v=` an CSS/JS-Dateien erhöht werden.
 
+## 4.36.0 – 01.12.2026
+- Spielleiter sieht sofort, wer neu in die Lobby kommt („… ist beigetreten“) – mit „Entfernen“ gleich im Hinweis
+- Neu: „Keine neuen Mitspieler“ – sind alle da, kommt niemand mehr dazu, auch nicht mit Code oder Link. Wer schon mitspielt, bleibt drin
+
 ## 4.35.1 – 30.11.2026
 - Ist eine Lobby beendet, fragen offene Handys und der Fernseher nur noch immer seltener nach, ob sie wieder da ist (statt jede Minute)
 

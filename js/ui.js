@@ -569,6 +569,7 @@ $('#bingoGamesSeg').onclick = e => {
   const b = e.target.closest('[data-games]'); if (!b) return;
   state.settings.games = +b.dataset.games; LS.set('settings', state.settings); renderBingo();
 };
+$('#setLock').onchange = e => Lobby.setLocked(e.target.checked);
 document.querySelectorAll('.set-host-plays').forEach(x => x.onchange = () => {
   state.settings.hostPlays = x.checked; LS.set('settings', state.settings);
   if (!x.checked) Lobby.leaveHost();

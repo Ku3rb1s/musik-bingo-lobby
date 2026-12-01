@@ -708,5 +708,11 @@
     "Ohne Spotify spielen": "Play without Spotify",
     "Mit Deezer – ohne Anmeldung, 30-Sekunden-Ausschnitte": "With Deezer – no sign-in, 30-second previews",
     "Aus Spotify übernehmen": "Import from Spotify",
+    "„{n}“ ist beigetreten (Karte Nr. {k})": "“{n}” joined (card no. {k})",
+    "Keine neuen Mitspieler": "No new players",
+    "Sind alle da? Dann kommt niemand mehr dazu – auch nicht mit Code oder Link. Wer schon mitspielt, bleibt drin.": "Everyone here? Then nobody else can join – not even with the code or link. Anyone already playing stays in.",
+    "Lobby geschlossen – es kommen keine neuen Mitspieler mehr dazu.": "Lobby closed – no new players can join.",
+    "Lobby wieder offen – neue Mitspieler können beitreten.": "Lobby open again – new players can join.",
+    "Diese Lobby ist geschlossen – der Spielleiter lässt gerade keine neuen Mitspieler zu.": "This lobby is closed – the host isn't letting new players in right now.",
   },
 };

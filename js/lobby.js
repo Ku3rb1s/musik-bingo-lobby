@@ -34,6 +34,7 @@ const MB_ERR = {
   full: () => tx('Die Lobby ist voll.'),
   codes: () => tx('Zu viele falsche Codes – versuch es in einer Stunde wieder.'),
   many: () => tx('Gerade kommen sehr viele aus diesem Netz dazu – versuch es in einer Minute nochmal.'),
+  locked: () => tx('Diese Lobby ist geschlossen – der Spielleiter lässt gerade keine neuen Mitspieler zu.'),
 };
 function mbClient(key, uid) {
   const conns = new Map(), info = { connected: new Set() };
@@ -270,6 +271,10 @@ const Lobby = {
         const prev = this.players;
         this.players = s.val() || {};
         if (!first && Object.entries(this.players).some(([id, p]) => p.bingo && !prev[id]?.bingo && id !== this.uid)) this.onBingo();
+        // Neu beigetreten → Hinweis mit „Entfernen“ (Fremde, die den Code kennen, fallen so sofort auf)
+        else if (!first) for (const [id, p] of Object.entries(this.players)) {
+          if (!prev[id] && p?.name && id !== this.uid) toast(tx('„{n}“ ist beigetreten (Karte Nr. {k})', { n: p.name, k: p.num }), 6000, { label: tx('Entfernen'), fn: () => this.kick(id) });
+        }
         first = false;
         renderLobby();
         if ($('#sheetGame').open && $('#sheetGame').dataset.page === 'check') renderCheckWho();
@@ -277,6 +282,8 @@ const Lobby = {
         checkBuzz(); checkHintReq();
         if ($('#sheetGame').open && $('#sheetGame').dataset.page === 'mycard') syncMyCard();
       }, e => toast('Lobby: ' + tx(e.message), 6000));
+      const offLock = f.onValue(f.at(`lobbies/${code}/lock`), s => { this.locked = !!s.val(); const c = $('#setLock'); if (c) c.checked = this.locked; });
+      const offP = this.unsub; this.unsub = () => { offP?.(); offLock?.(); };
       this.syncRound();
       // Spielleiter ist da, solange die App offen ist (ein früher geschlossener Mitspieler-Tab kann ihn auf „offline“ gesetzt haben)
       if ((await f.get(f.at(`lobbies/${code}/players/${f.uid}/name`))).exists()) this.write(`players/${f.uid}/on`, true);
@@ -295,7 +302,13 @@ const Lobby = {
       if (alive) this.touch(); else this.watch();
     } catch {}
   },
-  stop() { this.unsub?.(); this.unsub = null; this.players = {}; this.code = null; },
+  stop() { this.unsub?.(); this.unsub = null; this.players = {}; this.code = null; this.locked = false; },
+  /** Lobby schließen: keine neuen Mitspieler (der Server lässt nur noch die rein, die schon drin sind) */
+  setLocked(on) {
+    if (!this.code) return;
+    this.locked = on; this.write('lock', on ? true : null);
+    toast(on ? tx('Lobby geschlossen – es kommen keine neuen Mitspieler mehr dazu.') : tx('Lobby wieder offen – neue Mitspieler können beitreten.'));
+  },
   // Lebenszeichen: Lobbys ohne Änderung seit 24 h löscht der Server
   touch() {
     const code = this.code; if (!code) return;
@@ -454,6 +467,7 @@ function renderLobby() {
   $('#playerHead').textContent = code ? tx('Mitspieler ({n})', { n: list.length }) : tx('Mitspieler');
   $('#playerHead').classList.toggle('hidden', !code);
   $('#playerList').classList.toggle('hidden', !code);
+  $('#lockRow').classList.toggle('hidden', !code); $('#setLock').checked = !!Lobby.locked;
   const pl = list.map(p => `
     <button class="cell tap pl-row ${p.bingo ? 'won' : ''}" data-lobby-check="${esc(p.id)}" style="${p.on === false && p.id !== Lobby.uid ? 'opacity:.5' : ''}">
       <span class="rank">${p.bingo ? (p.ok ? '✅' : '🎉') : p.on === false && p.id !== Lobby.uid ? '💤' : `<i class="on-dot" title="${tx('online')}"></i>`}</span>

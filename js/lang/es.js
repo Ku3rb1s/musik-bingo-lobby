@@ -708,5 +708,11 @@
     "Ohne Spotify spielen": "Jugar sin Spotify",
     "Mit Deezer – ohne Anmeldung, 30-Sekunden-Ausschnitte": "Con Deezer: sin iniciar sesión, fragmentos de 30 segundos",
     "Aus Spotify übernehmen": "Importar desde Spotify",
+    "„{n}“ ist beigetreten (Karte Nr. {k})": "«{n}» se ha unido (cartón n.º {k})",
+    "Keine neuen Mitspieler": "Sin jugadores nuevos",
+    "Sind alle da? Dann kommt niemand mehr dazu – auch nicht mit Code oder Link. Wer schon mitspielt, bleibt drin.": "¿Ya estáis todos? Entonces nadie más podrá unirse, ni con el código ni con el enlace. Quien ya juega, sigue dentro.",
+    "Lobby geschlossen – es kommen keine neuen Mitspieler mehr dazu.": "Sala cerrada: ya no pueden unirse jugadores nuevos.",
+    "Lobby wieder offen – neue Mitspieler können beitreten.": "Sala abierta de nuevo: pueden unirse jugadores nuevos.",
+    "Diese Lobby ist geschlossen – der Spielleiter lässt gerade keine neuen Mitspieler zu.": "Esta sala está cerrada: el anfitrión no admite jugadores nuevos ahora mismo.",
   },
 };

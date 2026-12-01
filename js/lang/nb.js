@@ -707,5 +707,11 @@
     "Ohne Spotify spielen": "Spill uten Spotify",
     "Mit Deezer – ohne Anmeldung, 30-Sekunden-Ausschnitte": "Med Deezer – uten innlogging, 30-sekunders utdrag",
     "Aus Spotify übernehmen": "Hent fra Spotify",
+    "„{n}“ ist beigetreten (Karte Nr. {k})": "«{n}» ble med (kort nr. {k})",
+    "Keine neuen Mitspieler": "Ingen nye spillere",
+    "Sind alle da? Dann kommt niemand mehr dazu – auch nicht mit Code oder Link. Wer schon mitspielt, bleibt drin.": "Er alle her? Da kan ingen flere bli med – heller ikke med kode eller lenke. De som allerede spiller, blir med.",
+    "Lobby geschlossen – es kommen keine neuen Mitspieler mehr dazu.": "Lobbyen er stengt – ingen nye spillere kan bli med.",
+    "Lobby wieder offen – neue Mitspieler können beitreten.": "Lobbyen er åpen igjen – nye spillere kan bli med.",
+    "Diese Lobby ist geschlossen – der Spielleiter lässt gerade keine neuen Mitspieler zu.": "Denne lobbyen er stengt – spillederen slipper ikke inn nye spillere akkurat nå.",
   },
 };
