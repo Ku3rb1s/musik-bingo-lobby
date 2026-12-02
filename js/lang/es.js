@@ -715,5 +715,6 @@
     "Lobby wieder offen – neue Mitspieler können beitreten.": "Sala abierta de nuevo: pueden unirse jugadores nuevos.",
     "Diese Lobby ist geschlossen – der Spielleiter lässt gerade keine neuen Mitspieler zu.": "Esta sala está cerrada: el anfitrión no admite jugadores nuevos ahora mismo.",
     "Neu in der Lobby: {n}": "Nuevos en la sala: {n}",
+    "Spielt im Browser (Premium nötig) – am PC in Chrome/Edge; auf iPhone und iPad zum Ausprobieren, dann ohne Titel und Cover auf dem Sperrbildschirm.": "Suena en el navegador (requiere Premium): en el PC con Chrome/Edge; en iPhone y iPad para probar, entonces sin título ni portada en la pantalla bloqueada.",
   },
 };

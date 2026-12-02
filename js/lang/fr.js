@@ -715,5 +715,6 @@
     "Lobby wieder offen – neue Mitspieler können beitreten.": "Salon de nouveau ouvert – de nouveaux joueurs peuvent rejoindre.",
     "Diese Lobby ist geschlossen – der Spielleiter lässt gerade keine neuen Mitspieler zu.": "Ce salon est fermé – l’animateur n’accepte pas de nouveaux joueurs pour le moment.",
     "Neu in der Lobby: {n}": "Nouveaux dans le salon : {n}",
+    "Spielt im Browser (Premium nötig) – am PC in Chrome/Edge; auf iPhone und iPad zum Ausprobieren, dann ohne Titel und Cover auf dem Sperrbildschirm.": "Joue dans le navigateur (Premium requis) – sur PC dans Chrome/Edge ; sur iPhone et iPad à essayer, alors sans titre ni pochette sur l’écran verrouillé.",
   },
 };

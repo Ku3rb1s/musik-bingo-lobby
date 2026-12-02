@@ -714,5 +714,6 @@
     "Lobby wieder offen – neue Mitspieler können beitreten.": "Lobbyen er åpen igjen – nye spillere kan bli med.",
     "Diese Lobby ist geschlossen – der Spielleiter lässt gerade keine neuen Mitspieler zu.": "Denne lobbyen er stengt – spillederen slipper ikke inn nye spillere akkurat nå.",
     "Neu in der Lobby: {n}": "Nye i lobbyen: {n}",
+    "Spielt im Browser (Premium nötig) – am PC in Chrome/Edge; auf iPhone und iPad zum Ausprobieren, dann ohne Titel und Cover auf dem Sperrbildschirm.": "Spilles i nettleseren (krever Premium) – på PC i Chrome/Edge; på iPhone og iPad til utprøving, da uten tittel og omslag på låseskjermen.",
   },
 };

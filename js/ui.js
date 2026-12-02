@@ -160,7 +160,7 @@ function renderStatus() {
     : Player.mode === 'connect' ? tx('Spielt über Spotify auf „{d}“. Achtung: Die Spotify-App zeigt den Titel an.', { d: Player.connectDev?.name || tx('deinem Gerät') })
     : Player.mode === 'embed' ? tx('Spielt nur kurze Vorschau-Ausschnitte. Für ganze Songs „Spotify-App / Box“ wählen.')
     : s.mode === 'connect' ? tx('Spotify-App öffnen, kurz etwas abspielen, dann das Gerät hier auswählen. Ganze Songs, braucht Premium.')
-    : s.mode === 'sdk' ? tx('Spielt im Browser – klappt am PC in Chrome/Edge mit Premium, nicht am iPhone oder iPad.')
+    : s.mode === 'sdk' ? tx('Spielt im Browser (Premium nötig) – am PC in Chrome/Edge; auf iPhone und iPad zum Ausprobieren, dann ohne Titel und Cover auf dem Sperrbildschirm.')
     : s.mode === 'embed' ? tx('Nur 30-Sekunden-Vorschau, funktioniert ohne Premium.')
     : tx('Am PC spielt der Browser selbst, am iPhone und iPad wird automatisch die Spotify-App (oder eine Box) gesteuert.');
   renderVolume();

@@ -2,6 +2,9 @@
 
 Die Versionsnummer steht in `js/core.js` (`APP_VERSION`) und unten in den Einstellungen. In `index.html` muss bei jedem Update auch `?v=` an CSS/JS-Dateien erhöht werden.
 
+## 4.36.3 – 02.12.2026
+- Zum Ausprobieren: „Diesen Browser“ als Wiedergabe geht jetzt auch auf iPhone und iPad (Spotify Premium). Dann spielt die Webseite selbst – ohne Titel und Cover auf dem Sperrbildschirm und in der Dynamic Island
+
 ## 4.36.2 – 02.12.2026
 - Spotify: Eine noch laufende Wiederholung spielt nach „Nächster Song“ oder Pause nicht mehr den alten Song ab
 - Beitritts-Hinweis verdrängt keinen BINGO-Ruf mehr; mehrere neue Mitspieler auf einmal in einem Hinweis

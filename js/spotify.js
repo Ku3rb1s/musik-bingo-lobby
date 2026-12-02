@@ -358,7 +358,9 @@ const Player = {
         } else {
           const drm = await hasWidevine();
           try {
-            if (!drm) throw new Error('kein DRM');
+            // Ohne Widevine (iPhone/iPad, Safari) nur auf ausdrücklichen Wunsch versuchen – Spotify spielt dort inzwischen teils trotzdem
+            // (dann ohne Titel/Cover auf dem Sperrbildschirm und in der Dynamic Island, und keine schlafende Spotify-App)
+            if (!drm && want !== 'sdk') throw new Error('kein DRM');
             await this.initSdk(); this.mode = 'sdk'; renderStatus(); return;
           } catch (e) {
             // Browser kann nicht selbst abspielen (z. B. iPhone) → über die Spotify-App steuern
@@ -397,6 +399,7 @@ const Player = {
       window.onSpotifyWebPlaybackSDKReady = () => {
         const p = new Spotify.Player({
           name: 'Musik-Bingo', volume: state.settings.volume / 100,
+          enableMediaSession: false,   // Titel und Cover nicht ans System melden (Sperrbildschirm, Dynamic Island) – sonst verrät es die Lösung
           getOAuthToken: cb => ensureToken().then(() => cb(state.tok.access_token)).catch(e => toast(e.message)),
         });
         p.addListener('ready', ({ device_id }) => { this.deviceId = device_id; clearTimeout(to); res(); });

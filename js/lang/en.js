@@ -715,5 +715,6 @@
     "Lobby wieder offen – neue Mitspieler können beitreten.": "Lobby open again – new players can join.",
     "Diese Lobby ist geschlossen – der Spielleiter lässt gerade keine neuen Mitspieler zu.": "This lobby is closed – the host isn't letting new players in right now.",
     "Neu in der Lobby: {n}": "New in the lobby: {n}",
+    "Spielt im Browser (Premium nötig) – am PC in Chrome/Edge; auf iPhone und iPad zum Ausprobieren, dann ohne Titel und Cover auf dem Sperrbildschirm.": "Plays in the browser (Premium needed) – on a PC in Chrome/Edge; on iPhone and iPad to try out, then without title and cover on the lock screen.",
   },
 };
