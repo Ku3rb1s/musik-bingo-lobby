@@ -360,7 +360,7 @@ async function lobbyMode(code, autoName = null) {
       updMark();
       renderGuesses();
     });
-    // Tipps: werden mit „Fertig“ auf der Tastatur (oder beim Verlassen des Felds) abgegeben – nur solange die Runde läuft.
+    // Tipps: werden nur mit „Fertig“ auf der Tastatur (oder „Groß zeigen“) abgegeben – nicht schon beim Verlassen des Felds, nur solange die Runde läuft.
     // Die anderen sehen erst nach dem Auflösen, was getippt wurde – vorher nur, wer schon fertig ist.
     const sendGuess = () => {
       if (!curRound || curRound.ph === 'r') return;
@@ -369,7 +369,6 @@ async function lobbyMode(code, autoName = null) {
       if ((cur?.n === keyOf(curRound) ? cur.t : '') === t) return;   // nichts geändert
       f.update(meRef, { guess: t ? { t, n: keyOf(curRound) } : null }).catch(() => {});
     };
-    $('#guessText').addEventListener('blur', sendGuess);
     $('#guessText').addEventListener('keydown', e => { if (e.key === 'Enter') sendGuess(); });   // „Fertig“ auf der Tastatur
     $('#guessText').addEventListener('input', () => {
       // Abgegebenen Tipp ändern → wieder „nicht abgegeben“ (der ✓ bei den anderen verschwindet), bis erneut „Fertig“
@@ -796,7 +795,7 @@ function updHostMark() {
   $('#myMarkHelp').textContent = lobby ? markHelp(m, Lobby.me()?.lm) : tx('Hast du die Frage einer Runde richtig beantwortet? Dann markiere ein Feld dieser Kategorie – genau wie die Mitspieler.');
 }
 const renderMyGuessState = () => guessState($('#myGuessState'), Lobby.code && round ? { n: round.id, ph: round.phase === 'revealed' ? 'r' : 'p' } : null, Lobby.me()?.guess, $('#myGuessText').value);
-// Tipp des Spielleiters in die Lobby – mit „Fertig“ bzw. beim Verlassen des Felds, nur solange die Runde läuft
+// Tipp des Spielleiters in die Lobby – nur mit „Fertig“ (wie bei den Mitspielern), nur solange die Runde läuft
 function sendMyGuess() {
   const me = Lobby.me();
   if (!me || !round || round.phase === 'revealed') return;
@@ -804,7 +803,6 @@ function sendMyGuess() {
   if ((me.guess?.n === round.id ? me.guess.t : '') === t) return;
   Lobby.write(`players/${Lobby.uid}/guess`, t ? { t, n: round.id } : null);
 }
-$('#myGuessText').addEventListener('blur', sendMyGuess);
 $('#myGuessText').addEventListener('keydown', e => { if (e.key === 'Enter') sendMyGuess(); });
 $('#myGuessText').addEventListener('input', () => {
   // wie bei den Mitspielern: Ändern nimmt die Abgabe zurück

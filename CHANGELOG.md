@@ -2,6 +2,9 @@
 
 Die Versionsnummer steht in `js/core.js` (`APP_VERSION`) und unten in den Einstellungen. In `index.html` muss bei jedem Update auch `?v=` an CSS/JS-Dateien erhöht werden.
 
+## 4.36.4 – 02.12.2026
+- Dein Tipp zählt erst, wenn du auf der Tastatur „Fertig“ tippst (oder „Groß zeigen“) – nicht mehr schon beim Wegtippen aus dem Feld
+
 ## 4.36.3 – 02.12.2026
 - Zum Ausprobieren: „Diesen Browser“ als Wiedergabe geht jetzt auch auf iPhone und iPad (Spotify Premium). Dann spielt die Webseite selbst – ohne Titel und Cover auf dem Sperrbildschirm und in der Dynamic Island
 
