@@ -713,5 +713,6 @@
     "Lobby geschlossen – es kommen keine neuen Mitspieler mehr dazu.": "Lobbyen er stengt – ingen nye spillere kan bli med.",
     "Lobby wieder offen – neue Mitspieler können beitreten.": "Lobbyen er åpen igjen – nye spillere kan bli med.",
     "Diese Lobby ist geschlossen – der Spielleiter lässt gerade keine neuen Mitspieler zu.": "Denne lobbyen er stengt – spillederen slipper ikke inn nye spillere akkurat nå.",
+    "Neu in der Lobby: {n}": "Nye i lobbyen: {n}",
   },
 };

@@ -267,13 +267,18 @@ const Lobby = {
       if (!snap.exists()) { await f.create(code); await f.update(f.at('lobbies/' + code), { bingo: state.bingo, match: state.match }); }
       else if (state.match) await f.set(f.at(`lobbies/${code}/match`), state.match);
       let first = true;
+      if (this.code !== code) return;   // inzwischen eine andere Lobby oder geschlossen – keinen zweiten Beobachter anmelden
+      this.unsub?.();
       this.unsub = f.onValue(f.at(`lobbies/${code}/players`), s => {
         const prev = this.players;
         this.players = s.val() || {};
         if (!first && Object.entries(this.players).some(([id, p]) => p.bingo && !prev[id]?.bingo && id !== this.uid)) this.onBingo();
         // Neu beigetreten → Hinweis mit „Entfernen“ (Fremde, die den Code kennen, fallen so sofort auf)
-        else if (!first) for (const [id, p] of Object.entries(this.players)) {
-          if (!prev[id] && p?.name && id !== this.uid) toast(tx('„{n}“ ist beigetreten (Karte Nr. {k})', { n: p.name, k: p.num }), 6000, { label: tx('Entfernen'), fn: () => this.kick(id) });
+        // Mehrere auf einmal → ein Hinweis mit allen Namen; nie über einen offenen BINGO-Ruf („Prüfen“ bleibt stehen)
+        else if (!first && !pendingCallers().length) {
+          const fresh = Object.entries(this.players).filter(([id, p]) => !prev[id] && p?.name && id !== this.uid);
+          if (fresh.length === 1) { const [id, p] = fresh[0]; toast(tx('„{n}“ ist beigetreten (Karte Nr. {k})', { n: p.name, k: p.num }), 6000, { label: tx('Entfernen'), fn: () => this.kick(id) }); }
+          else if (fresh.length > 1) toast(tx('Neu in der Lobby: {n}', { n: fresh.map(([, p]) => p.name).join(', ') }), 6000);
         }
         first = false;
         renderLobby();

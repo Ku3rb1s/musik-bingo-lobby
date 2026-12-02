@@ -714,5 +714,6 @@
     "Lobby geschlossen – es kommen keine neuen Mitspieler mehr dazu.": "Sala cerrada: ya no pueden unirse jugadores nuevos.",
     "Lobby wieder offen – neue Mitspieler können beitreten.": "Sala abierta de nuevo: pueden unirse jugadores nuevos.",
     "Diese Lobby ist geschlossen – der Spielleiter lässt gerade keine neuen Mitspieler zu.": "Esta sala está cerrada: el anfitrión no admite jugadores nuevos ahora mismo.",
+    "Neu in der Lobby: {n}": "Nuevos en la sala: {n}",
   },
 };

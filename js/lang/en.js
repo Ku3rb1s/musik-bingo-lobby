@@ -714,5 +714,6 @@
     "Lobby geschlossen – es kommen keine neuen Mitspieler mehr dazu.": "Lobby closed – no new players can join.",
     "Lobby wieder offen – neue Mitspieler können beitreten.": "Lobby open again – new players can join.",
     "Diese Lobby ist geschlossen – der Spielleiter lässt gerade keine neuen Mitspieler zu.": "This lobby is closed – the host isn't letting new players in right now.",
+    "Neu in der Lobby: {n}": "New in the lobby: {n}",
   },
 };

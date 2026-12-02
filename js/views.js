@@ -549,7 +549,8 @@ async function lobbyMode(code, autoName = null) {
   const showPicker = async name => {
     btn.disabled = true;
     try {
-      const [b, players] = await Promise.all([f.get(f.at(`${base}/bingo`)), f.get(f.at(`${base}/players`))]).then(r => r.map(x => x.val()));
+      const [b, players, locked] = await Promise.all([f.get(f.at(`${base}/bingo`)), f.get(f.at(`${base}/players`)), f.get(f.at(`${base}/lock`))]).then(r => r.map(x => x.val()));
+      if (locked && !players?.[f.uid]) { btn.disabled = false; return msg(tx('Diese Lobby ist geschlossen – der Spielleiter lässt gerade keine neuen Mitspieler zu.')); }   // gleich sagen, nicht erst nach der Kartenwahl
       const used = new Set(Object.values(players || {}).map(p => +p?.num));
       // Name schon vergeben (zwei „Max“)? → „Max 2“, damit Liste, Siege und Tipps eindeutig bleiben
       const taken = new Set(Object.entries(players || {}).filter(([id]) => id !== f.uid).map(([, p]) => String(p?.name || '').toLowerCase()));
@@ -565,7 +566,11 @@ async function lobbyMode(code, autoName = null) {
           await f.set(meRef, me);
           LS.set('name', typed); sharedName.set(typed);   // für das nächste Mal den eingegebenen Namen merken (ohne „ 2“)
           start();
-        } catch (err) { msg(err.user ? err.message : tx('Beitreten fehlgeschlagen: {e}', { e: err.message })); if (!err.user) showPicker(name); }
+        } catch (err) {
+          msg(err.user ? err.message : tx('Beitreten fehlgeschlagen: {e}', { e: err.message }));
+          const take = $('#pickBox').querySelector('.pick-take'); if (take) take.disabled = false;   // nochmal versuchen können (z. B. Lobby wieder offen)
+          if (!err.user) showPicker(name);
+        }
       });
     } catch (e) { btn.disabled = false; msg(tx('Fehler: {e}', { e: e.message })); }
   };

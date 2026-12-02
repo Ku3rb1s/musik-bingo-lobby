@@ -477,7 +477,8 @@ const Player = {
         }
       }
     } else if (this.mode === 'connect') {
-      await this.connectSend('/me/player/play', body);
+      await this.connectSend('/me/player/play', body, stale);
+      if (stale()) return;
       this.startSync();
     } else {
       this.lastUpdate = null;
@@ -524,14 +525,16 @@ const Player = {
   },
   // An das Spotify-Gerät schicken. Schläft die Spotify-App (iPhone, ein paar Sekunden pausiert im Hintergrund), antwortet Spotify
   // mit 404 oder 502 (Bad Gateway) – dann bis zu dreimal kurz warten und erneut versuchen, dabei nie auf ein anderes, fest gewähltes Gerät ausweichen.
-  async connectSend(path, body) {
+  async connectSend(path, body, stale = () => false) {
     let d = await this.connectDevice();
     for (let i = 0; ; i++) {
       try { return await api(`${path}?device_id=${d.id}`, { method: 'PUT', ...(body ? { body } : {}) }); }
       catch (e) {
         if (e.status !== 404 && e.status !== 502) throw e;
+        if (stale()) return;   // inzwischen nächster Song/Pause – den alten Befehl nicht nachträglich doch noch schicken
         if (i >= 3) { this.connectDev = null; throw wakeError(tx('„{d}“ ist gerade nicht erreichbar.', { d: d.name })); }
         await sleep([700, 1500, 3000][i]);
+        if (stale()) return;
         const devs = await getDevices().catch(() => []);
         d = devs.find(x => x.id === d.id) || (state.settings.device ? d : devs.find(x => x.is_active) || devs[0] || d);
         this.connectDev = d;
@@ -590,7 +593,8 @@ const Player = {
         if (!this.connectDev) return;
         const s = await this.syncState();
         const play = !s?.is_playing;
-        if (play) await this.connectSend('/me/player/play');
+        const my = this.seq;
+        if (play) await this.connectSend('/me/player/play', null, () => my !== this.seq);
         else await api(`/me/player/pause?device_id=${this.connectDev.id}`, { method: 'PUT' });
         this.playing = play;
       } else { this.embed?.togglePlay(); this.playing = !this.playing; }

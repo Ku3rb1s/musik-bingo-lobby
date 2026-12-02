@@ -2,6 +2,11 @@
 
 Die Versionsnummer steht in `js/core.js` (`APP_VERSION`) und unten in den Einstellungen. In `index.html` muss bei jedem Update auch `?v=` an CSS/JS-Dateien erhöht werden.
 
+## 4.36.2 – 02.12.2026
+- Spotify: Eine noch laufende Wiederholung spielt nach „Nächster Song“ oder Pause nicht mehr den alten Song ab
+- Beitritts-Hinweis verdrängt keinen BINGO-Ruf mehr; mehrere neue Mitspieler auf einmal in einem Hinweis
+- Geschlossene Lobby: Neue erfahren es gleich nach dem Namen (nicht erst bei der Kartenwahl), und „Diese Karte nehmen“ hängt danach nicht mehr
+
 ## 4.36.1 – 01.12.2026
 - Spotify über die Spotify-App: Schläft die App kurz (z. B. nach einer Pause), versucht es das Bingo jetzt mehrmals mit kurzer Wartezeit, statt gleich „nicht erreichbar“ oder „Bad Gateway“ zu melden
 

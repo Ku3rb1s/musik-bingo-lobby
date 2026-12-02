@@ -714,5 +714,6 @@
     "Lobby geschlossen – es kommen keine neuen Mitspieler mehr dazu.": "Salon fermé – plus aucun nouveau joueur ne peut rejoindre.",
     "Lobby wieder offen – neue Mitspieler können beitreten.": "Salon de nouveau ouvert – de nouveaux joueurs peuvent rejoindre.",
     "Diese Lobby ist geschlossen – der Spielleiter lässt gerade keine neuen Mitspieler zu.": "Ce salon est fermé – l’animateur n’accepte pas de nouveaux joueurs pour le moment.",
+    "Neu in der Lobby: {n}": "Nouveaux dans le salon : {n}",
   },
 };
