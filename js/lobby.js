@@ -272,11 +272,14 @@ const Lobby = {
       this.unsub = f.onValue(f.at(`lobbies/${code}/players`), s => {
         const prev = this.players;
         this.players = s.val() || {};
-        if (!first && Object.entries(this.players).some(([id, p]) => p.bingo && !prev[id]?.bingo && id !== this.uid)) this.onBingo();
         // Neu beigetreten → Hinweis mit „Entfernen“ (Fremde, die den Code kennen, fallen so sofort auf)
-        // Mehrere auf einmal → ein Hinweis mit allen Namen; nie über einen offenen BINGO-Ruf („Prüfen“ bleibt stehen)
-        else if (!first && !pendingCallers().length) {
-          const fresh = Object.entries(this.players).filter(([id, p]) => !prev[id] && p?.name && id !== this.uid);
+        // Mehrere auf einmal → ein Hinweis mit allen Namen; nie über einen offenen BINGO-Ruf („Prüfen“ bleibt stehen) –
+        // dann gemerkt und nachgeholt, sobald kein Ruf mehr offen ist
+        if (!first) for (const [id, p] of Object.entries(this.players)) if (!prev[id] && p?.name && id !== this.uid) (this.joinQ ||= new Set()).add(id);
+        if (!first && Object.entries(this.players).some(([id, p]) => p.bingo && !prev[id]?.bingo && id !== this.uid)) this.onBingo();
+        else if (!first && !pendingCallers().length && this.joinQ?.size) {
+          const fresh = [...this.joinQ].filter(id => this.players[id]?.name).map(id => [id, this.players[id]]);
+          this.joinQ.clear();
           if (fresh.length === 1) { const [id, p] = fresh[0]; toast(tx('„{n}“ ist beigetreten (Karte Nr. {k})', { n: p.name, k: p.num }), 6000, { label: tx('Entfernen'), fn: () => this.kick(id) }); }
           else if (fresh.length > 1) toast(tx('Neu in der Lobby: {n}', { n: fresh.map(([, p]) => p.name).join(', ') }), 6000);
         }
@@ -307,12 +310,13 @@ const Lobby = {
       if (alive) this.touch(); else this.watch();
     } catch {}
   },
-  stop() { this.unsub?.(); this.unsub = null; this.players = {}; this.code = null; this.locked = false; },
+  stop() { this.unsub?.(); this.unsub = null; this.players = {}; this.code = null; this.locked = false; this.joinQ?.clear(); },
   /** Lobby schließen: keine neuen Mitspieler (der Server lässt nur noch die rein, die schon drin sind) */
   setLocked(on) {
     if (!this.code) return;
-    this.locked = on; this.write('lock', on ? true : null);
-    toast(on ? tx('Lobby geschlossen – es kommen keine neuen Mitspieler mehr dazu.') : tx('Lobby wieder offen – neue Mitspieler können beitreten.'));
+    this.locked = on;
+    // erst nach der Bestätigung des Servers melden (bei Fehler stellt der Lock-Beobachter den Schalter zurück)
+    this.write('lock', on ? true : null).then(ok => { if (ok) toast(on ? tx('Lobby geschlossen – es kommen keine neuen Mitspieler mehr dazu.') : tx('Lobby wieder offen – neue Mitspieler können beitreten.')); });
   },
   // Lebenszeichen: Lobbys ohne Änderung seit 24 h löscht der Server
   touch() {
@@ -323,7 +327,7 @@ const Lobby = {
   },
   write(path, val) {
     const code = this.code; if (!code) return;
-    lobbyServer().then(f => f.set(f.at(`lobbies/${code}/${path}`), val)).catch(e => toast(tx('Sync-Fehler: {e}', { e: tx(e.message) })));
+    return lobbyServer().then(f => f.set(f.at(`lobbies/${code}/${path}`), val)).then(() => true).catch(e => { toast(tx('Sync-Fehler: {e}', { e: tx(e.message) })); return false; });
   },
   // Alle Markierungen und Bingo-Rufe zurücksetzen (neues Spiel oder neue Karten)
   clearMarks() {

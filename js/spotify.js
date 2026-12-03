@@ -597,7 +597,7 @@ const Player = {
         const s = await this.syncState();
         const play = !s?.is_playing;
         const my = this.seq;
-        if (play) await this.connectSend('/me/player/play', null, () => my !== this.seq);
+        if (play) { await this.connectSend('/me/player/play', null, () => my !== this.seq); if (my !== this.seq) return; }   // inzwischen Pause/nächster Song: Anzeige nicht auf „spielt“ stellen
         else await api(`/me/player/pause?device_id=${this.connectDev.id}`, { method: 'PUT' });
         this.playing = play;
       } else { this.embed?.togglePlay(); this.playing = !this.playing; }

@@ -132,7 +132,9 @@ function guessState(el, r, g, text = null) {
   const synced = has && (text == null || text.trim() === g.t);   // Feld noch geändert, aber nicht abgegeben?
   const pending = r && r.ph !== 'r' && !synced && !!text?.trim();   // getippt, aber noch nicht abgegeben
   el.className = 'guess-state' + (synced ? ' ok' : pending ? ' wait' : '');
-  el.textContent = !r ? '' : r.ph === 'r' ? (has ? tx('· für alle sichtbar') : tx('· Runde aufgelöst'))
+  const lost = r && r.ph === 'r' && !!text?.trim() && !(has && text.trim() === g.t);   // getippt, aber nie mit „Fertig“ abgegeben
+  if (lost) el.className = 'guess-state wait';
+  el.textContent = !r ? '' : r.ph === 'r' ? (lost ? tx('· nicht abgegeben') : has ? tx('· für alle sichtbar') : tx('· Runde aufgelöst'))
     : synced ? tx('✓ abgegeben') : pending ? tx('noch nicht abgegeben') : '';
 }
 
@@ -370,14 +372,9 @@ async function lobbyMode(code, autoName = null) {
       f.update(meRef, { guess: t ? { t, n: keyOf(curRound) } : null }).catch(() => {});
     };
     $('#guessText').addEventListener('keydown', e => { if (e.key === 'Enter') sendGuess(); });   // „Fertig“ auf der Tastatur
-    $('#guessText').addEventListener('input', () => {
-      // Abgegebenen Tipp ändern → wieder „nicht abgegeben“ (der ✓ bei den anderen verschwindet), bis erneut „Fertig“
-      const g = me?.guess;
-      if (curRound && curRound.ph !== 'r' && g?.t && g.n === keyOf(curRound) && $('#guessText').value.trim() !== g.t) {
-        me.guess = null; f.update(meRef, { guess: null }).catch(() => {});
-      }
-      renderGuesses();
-    });
+    // Abgegebenen Tipp ändern: hier „noch nicht abgegeben“, beim Server gilt der alte, bis der neue mit „Fertig“ kommt
+    // (sonst wäre er weg, wenn Countdown oder Auflösung mitten im Tippen kommen) – wie in der App
+    $('#guessText').addEventListener('input', () => renderGuesses());
     $('#btnGuessClear').addEventListener('click', () => { sendGuess(); renderGuesses(); });
     $('#btnGuessShow').addEventListener('click', sendGuess);
     function renderGuesses() {
@@ -549,7 +546,11 @@ async function lobbyMode(code, autoName = null) {
     btn.disabled = true;
     try {
       const [b, players, locked] = await Promise.all([f.get(f.at(`${base}/bingo`)), f.get(f.at(`${base}/players`)), f.get(f.at(`${base}/lock`))]).then(r => r.map(x => x.val()));
-      if (locked && !players?.[f.uid]) { btn.disabled = false; return msg(tx('Diese Lobby ist geschlossen – der Spielleiter lässt gerade keine neuen Mitspieler zu.')); }   // gleich sagen, nicht erst nach der Kartenwahl
+      if (locked && !players?.[f.uid]) {
+        // Kartenwahl war schon offen (erneuter Versuch)? Dann zurück zum Namen, sonst hinge die alte Auswahl
+        $('#pickBox').classList.add('hidden'); $('#joinName').classList.remove('hidden'); btn.classList.remove('hidden');
+        btn.disabled = false; return msg(tx('Diese Lobby ist geschlossen – der Spielleiter lässt gerade keine neuen Mitspieler zu.'));
+      }   // gleich sagen, nicht erst nach der Kartenwahl
       const used = new Set(Object.values(players || {}).map(p => +p?.num));
       // Name schon vergeben (zwei „Max“)? → „Max 2“, damit Liste, Siege und Tipps eindeutig bleiben
       const taken = new Set(Object.entries(players || {}).filter(([id]) => id !== f.uid).map(([, p]) => String(p?.name || '').toLowerCase()));
@@ -561,14 +562,15 @@ async function lobbyMode(code, autoName = null) {
       cardPicker($('#pickBox'), b, used, async num => {
         msg(tx('Einen Moment …'));
         try {
-          me = { name, num, on: true, joined: f.serverTimestamp() };
-          await f.set(meRef, me);
+          const mine = { name, num, on: true, joined: f.serverTimestamp() };
+          await f.set(meRef, mine);
+          me = mine;   // erst nach Erfolg – sonst gälte man nach einem Fehler schon als beigetreten
           LS.set('name', typed); sharedName.set(typed);   // für das nächste Mal den eingegebenen Namen merken (ohne „ 2“)
           start();
         } catch (err) {
           msg(err.user ? err.message : tx('Beitreten fehlgeschlagen: {e}', { e: err.message }));
           const take = $('#pickBox').querySelector('.pick-take'); if (take) take.disabled = false;   // nochmal versuchen können (z. B. Lobby wieder offen)
-          if (!err.user) showPicker(name);
+          if (!err.user) showPicker(typed);   // eingegebener Name (sonst würde aus „Max 2“ „Max 2 2“)
         }
       });
     } catch (e) { btn.disabled = false; msg(tx('Fehler: {e}', { e: e.message })); }
@@ -804,14 +806,8 @@ function sendMyGuess() {
   Lobby.write(`players/${Lobby.uid}/guess`, t ? { t, n: round.id } : null);
 }
 $('#myGuessText').addEventListener('keydown', e => { if (e.key === 'Enter') sendMyGuess(); });
-$('#myGuessText').addEventListener('input', () => {
-  // wie bei den Mitspielern: Ändern nimmt die Abgabe zurück
-  const me = Lobby.me(), g = me?.guess;
-  if (round && round.phase !== 'revealed' && g?.t && g.n === round.id && $('#myGuessText').value.trim() !== g.t) {
-    me.guess = null; Lobby.write(`players/${Lobby.uid}/guess`, null);
-  }
-  renderMyGuessState();
-});
+// wie bei den Mitspielern: Ändern zeigt „noch nicht abgegeben“, der bestätigte Tipp gilt weiter bis zum nächsten „Fertig“
+$('#myGuessText').addEventListener('input', () => renderMyGuessState());
 $('#btnMyGuessClear').addEventListener('click', () => { sendMyGuess(); renderMyGuessState(); });
 $('#btnMyGuessShow').addEventListener('click', sendMyGuess);
 const renderMyCardBtn = () => $('#myCardBtn').classList.toggle('hidden', !state.bingo || state.settings.hostPlays === false);

@@ -22,6 +22,7 @@
     " mit Joker": " con comodín",
     " und ": " y ",
     "· für alle sichtbar": "· visible para todos",
+    "· nicht abgegeben": "· no enviado",
     "· Runde aufgelöst": "· ronda resuelta",
     "„{d}“ ist gerade nicht erreichbar.": "«{d}» no está disponible ahora mismo.",
     "„{n}“ aus dem Spiel entfernen?": "¿Quitar «{n}» del juego?",

@@ -22,6 +22,7 @@
     " mit Joker": " with joker",
     " und ": " and ",
     "· für alle sichtbar": "· visible to everyone",
+    "· nicht abgegeben": "· not submitted",
     "· Runde aufgelöst": "· round revealed",
     "„{d}“ ist gerade nicht erreichbar.": "“{d}” can't be reached right now.",
     "„{n}“ aus dem Spiel entfernen?": "Remove “{n}” from the game?",

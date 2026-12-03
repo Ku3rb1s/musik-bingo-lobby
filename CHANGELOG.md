@@ -2,6 +2,13 @@
 
 Die Versionsnummer steht in `js/core.js` (`APP_VERSION`) und unten in den Einstellungen. In `index.html` muss bei jedem Update auch `?v=` an CSS/JS-Dateien erhöht werden.
 
+## 4.36.5 – 03.12.2026
+- Tipp ändern nimmt den abgegebenen nicht mehr zurück: Er gilt, bis der neue mit „Fertig“ kommt (auch wenn Countdown oder Auflösung mitten im Tippen kommen)
+- Nach der Auflösung steht „nicht abgegeben“, wenn ein getippter Tipp nie mit „Fertig“ abgeschickt wurde
+- Spotify: Pause während eines Wiederholungsversuchs zeigt danach nicht fälschlich „spielt“
+- Beitritts-Hinweise während eines BINGO-Rufs werden nachgeholt; „Lobby geschlossen/offen“ erst nach Bestätigung des Servers
+- Beitreten nach einem Fehler: Name ohne doppeltes „ 2“, geschlossene Lobby führt zurück zur Namenseingabe
+
 ## 4.36.4 – 02.12.2026
 - Dein Tipp zählt erst, wenn du auf der Tastatur „Fertig“ tippst (oder „Groß zeigen“) – nicht mehr schon beim Wegtippen aus dem Feld
 

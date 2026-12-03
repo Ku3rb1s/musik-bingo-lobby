@@ -22,6 +22,7 @@
     " mit Joker": " avec joker",
     " und ": " et ",
     "· für alle sichtbar": "· visible par tous",
+    "· nicht abgegeben": "· pas envoyé",
     "· Runde aufgelöst": "· manche résolue",
     "„{d}“ ist gerade nicht erreichbar.": "« {d} » est injoignable pour le moment.",
     "„{n}“ aus dem Spiel entfernen?": "Retirer « {n} » du jeu ?",

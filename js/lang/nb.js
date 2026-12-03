@@ -21,6 +21,7 @@
     " mit Joker": " med joker",
     " und ": " og ",
     "· für alle sichtbar": "· synlig for alle",
+    "· nicht abgegeben": "· ikke sendt inn",
     "· Runde aufgelöst": "· runden er avslørt",
     "„{d}“ ist gerade nicht erreichbar.": "«{d}» kan ikke nås akkurat nå.",
     "„{n}“ aus dem Spiel entfernen?": "Fjerne «{n}» fra spillet?",
