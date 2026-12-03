@@ -132,7 +132,7 @@ function guessState(el, r, g, text = null) {
   const synced = has && (text == null || text.trim() === g.t);   // Feld noch geändert, aber nicht abgegeben?
   const pending = r && r.ph !== 'r' && !synced && !!text?.trim();   // getippt, aber noch nicht abgegeben
   el.className = 'guess-state' + (synced ? ' ok' : pending ? ' wait' : '');
-  const lost = r && r.ph === 'r' && !!text?.trim() && !(has && text.trim() === g.t);   // getippt, aber nie mit „Fertig“ abgegeben
+  const lost = r && r.ph === 'r' && !!text?.trim() && !has;   // getippt, aber nie etwas mit „Fertig“ abgegeben (ein früher abgegebener Tipp zählt weiter)
   if (lost) el.className = 'guess-state wait';
   el.textContent = !r ? '' : r.ph === 'r' ? (lost ? tx('· nicht abgegeben') : has ? tx('· für alle sichtbar') : tx('· Runde aufgelöst'))
     : synced ? tx('✓ abgegeben') : pending ? tx('noch nicht abgegeben') : '';
