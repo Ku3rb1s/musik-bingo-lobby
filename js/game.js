@@ -512,7 +512,8 @@ const GENDER_DE = { Male: 'Sänger', Female: 'Sängerin', 'Non-binary': 'Nicht-b
 function artistFact(t, what) {
   const a = state.mbArtist[normStr(artistOf(t))];
   // Noch nicht nachgeschlagen – oder ein alter Eintrag ohne Ergebnis (vor 4.17.7), der gerade neu geholt wird
-  if (!a || !Object.keys(a).length || (!a.v && !a.c)) return null;
+  // nach dem letzten vergeblichen Versuch: „unbekannt“ statt für immer „wird nachgeschlagen“
+  if (!a || !Object.keys(a).length || (!a.v && !a.c)) return (t._mbArtTries || 0) >= 4 ? '' : null;
   const guest = t.artists.length > artistOf(t).length ? ' · ' + tx('mit Gast') : '';   // Spotify nennt Gastkünstler als weitere Interpreten
   if (what === 'country') return a.c ? regionName(a.c) : '';
   if (what === 'kind') return KIND_DE[a.t] ? tx(KIND_DE[a.t]) + guest : '';
@@ -593,12 +594,16 @@ function artistJob(t) {
       mbPauseUntil = Date.now() + 120000;   // offline o. ä. – Hintergrund-Suche später erneut
       // Künstler der laufenden Runde: nach ein paar Sekunden nochmal versuchen (MusicBrainz war z. B. kurz beschäftigt)
       if (round && normStr(artistOf(round.track)) === k && (t._mbArtTries || 0) < 4) setTimeout(() => artistLookup(t), 8000);
+      else if (round && normStr(artistOf(round.track)) === k && round.phase === 'revealed') { renderReveal(); Lobby.syncRound(); }   // aufgegeben: „unbekannt“ zeigen
     }
     await sleep(1100);
   };
 }
 
 /* ---------------- Tipps ---------------- */
+// Tipps der laufenden Runde: ab dem ersten aufgedeckten Tipp fest (sonst verschöbe ein später gefundenes Land/Jahr
+// die schon gezeigten Tipps – Spielleiter und Handys sähen Verschiedenes)
+const roundHints = r => r.hintList || hintsFor(r.cat, r.track);
 // Tipps einer Runde (höchstens „Tipps pro Runde“): { s: Satz, v: Werte } – Satz und Werte auf Deutsch, so kann jedes Handy
 // sie in seine Sprache übersetzen (hintText). Land: { s, cc } (Ländercode), unscharfes Cover: { cover }.
 function hintsFor(cat, t) {
@@ -661,7 +666,7 @@ function renderHints() {
   const show = round && round.hints && round.phase !== 'revealed';
   box.classList.toggle('hidden', !show);
   if (!show) return;
-  box.innerHTML = hintsFor(round.cat, round.track).slice(0, round.hints).map(hintHtml).join('');
+  box.innerHTML = roundHints(round).slice(0, round.hints).map(hintHtml).join('');
 }
 // Nächsten Tipp aufdecken – vom Spielleiter oder auf Wunsch eines Mitspielers (by = Name). Alle Handys und der Fernseher
 // bekommen ihn mit der Runde (Lobby.syncRound).
@@ -674,7 +679,8 @@ function hostHintsLeft() {
 function giveHint(by = null) {
   if (!round || round.phase === 'revealed') return false;
   if (!by && hostHintsLeft() <= 0) { toast(tx('Deine Tipps für diese Partie sind aufgebraucht')); return false; }
-  const max = hintsFor(round.cat, round.track).length;
+  round.hintList ||= hintsFor(round.cat, round.track);   // ab jetzt fest
+  const max = round.hintList.length;
   if ((round.hints || 0) >= max) { if (!by) toast(max ? tx('Keine weiteren Tipps') : tx('Tipps sind ausgeschaltet (Einstellungen → Tipps pro Runde)')); return false; }
   round.hintBy ??= [];
   round.hintBy[round.hints || 0] = by || '';

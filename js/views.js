@@ -762,7 +762,7 @@ function renderMyLive() {
   const box = $('#myLive'), gl = $('#myGuessLive'), m = state.match, on = !!(Lobby.code && Lobby.me());
   box.classList.toggle('hidden', !on || !m);
   if (on && m) box.innerHTML = `<b>${matchTitle(m)}</b>${Object.keys(m.wins || {}).length ? winsHtml(m).replace('class="match-tbl"', 'class="match-tbl" style="margin:0"') : ''}${m.over ? `<b>${esc(matchWinner(m))}</b>` : ''}`;
-  const hl = on && round && round.phase !== 'revealed' ? hintsLine(hintsFor(round.cat, round.track).slice(0, round.hints || 0)) : '';
+  const hl = on && round && round.phase !== 'revealed' ? hintsLine(roundHints(round).slice(0, round.hints || 0)) : '';
   $('#myHints').innerHTML = hl; $('#myHints').classList.toggle('hidden', !hl);
   const list = on ? lobbyList() : [], r = round, show = on && r && list.length >= 2;
   gl.classList.toggle('hidden', !show);

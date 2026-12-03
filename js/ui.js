@@ -53,7 +53,7 @@ function render() {
   const acts = [];
   if (round && ph !== 'revealed') {
     if (+state.settings.hintMax) {
-      const left = Math.min(hintsFor(round.cat, round.track).length - (round.hints || 0), hostHintsLeft());   // spielt mit: eigenes Limit
+      const left = Math.min(roundHints(round).length - (round.hints || 0), hostHintsLeft());   // spielt mit: eigenes Limit
       acts.push(`<button class="pill-btn" data-act="hint" ${left > 0 ? '' : 'disabled'}>${ic('bulb')}${tx('Tipp')}${left > 0 ? ` · ${left}` : ''}</button>`);
     }
     acts.push(`<button class="pill-btn" data-act="next">${ic('skip')}${tx('Überspringen')}</button>`);
@@ -538,6 +538,8 @@ function resetGame() {
   state.partieFrom = 0; LS.set('partieFrom', 0);   // Verlauf beginnt neu → Bingo-Prüfung zählt wieder ab Runde 1
   round = null; stopTimer(); clearTimeout(snippetT); renderAll();
   Lobby.syncRound(); Lobby.clearMarks();
+  // ohne Lobby: eigene Karte des Spielleiters leeren (sonst zählten Markierungen der letzten Partie weiter)
+  if (state.bingo && !Lobby.code) { const k = 'card_' + state.bingo.g, st = LS.get(k, null); if (st) { st.marks = []; LS.set(k, st); } try { myMount?.ctl?.setMarks([]); } catch {} }   // Kartennummer bleibt
   if (state.match) { newMatch(state.match.total); saveMatch(); }
 }
 // „Spiel starten“: Ist noch kein Bingo eingerichtet, erst fragen – ohne Bingo einfach los, sonst zu „Bingo einrichten“

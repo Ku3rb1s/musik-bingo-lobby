@@ -2,6 +2,11 @@
 
 Die Versionsnummer steht in `js/core.js` (`APP_VERSION`) und unten in den Einstellungen. In `index.html` muss bei jedem Update auch `?v=` an CSS/JS-Dateien erhöht werden.
 
+## 4.36.6 – 03.12.2026
+- Tipps einer Runde bleiben fest, sobald der erste gezeigt wurde (ein später gefundenes Land oder Jahr verschiebt sie nicht mehr)
+- Interpret-Fragen: nach mehreren vergeblichen Suchen „unbekannt“ statt endlos „wird nachgeschlagen“
+- Neues Spiel ohne Lobby: eigene Karte des Spielleiters startet ohne alte Markierungen
+
 ## 4.36.5 – 03.12.2026
 - Tipp ändern nimmt den abgegebenen nicht mehr zurück: Er gilt, bis der neue mit „Fertig“ kommt (auch wenn Countdown oder Auflösung mitten im Tippen kommen)
 - Nach der Auflösung steht „nicht abgegeben“, wenn ein getippter Tipp nie mit „Fertig“ abgeschickt wurde

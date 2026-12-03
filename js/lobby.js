@@ -354,7 +354,7 @@ const Lobby = {
     const cd = round.phase === 'countdown' && round.end;
     const pv = !rev && lastRevFor(round);   // vorige Runde – solange die laufende nicht aufgelöst ist, darf man sie nachtragen
     // Tipps: hm = wie viele es in dieser Runde gibt, h = die schon aufgedeckten (mit Namen, wer ihn geholt hat)
-    const all = rev ? [] : hintsFor(round.cat, t), hm = all.length;
+    const all = rev ? [] : roundHints(round), hm = all.length;
     const h = all.slice(0, round.hints || 0).map((x, i) => JSON.parse(JSON.stringify({ ...x, ...(round.hintBy?.[i] ? { by: round.hintBy[i] } : {}) })));
     this.write('round', { n: round.n, id: round.id, i: round.cat.id, q: round.cat.name, e, c, ph: rev ? 'r' : cd ? 'c' : 'p', ...(cd ? { end: round.end + clockOffset, dur: round.dur } : {}),
       ...(round.bz ? { bz: round.bz } : {}),   // wer gebuzzert hat (Name)
