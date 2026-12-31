@@ -316,9 +316,13 @@ async function mbWork() {
 // (dann 2 Minuten Pause), jeder Song höchstens zweimal versucht.
 function mbPrefetchJob() {
   if (!state.settings.mb || document.hidden || !state.tracks.length) return null;
-  const mbOk = Date.now() >= mbPauseUntil;   // MusicBrainz überlastet: nur Künstler, die kommen dann von Wikidata
-  if (!mbOk && Date.now() < wdPauseUntil) return null;
+  const mbOk = Date.now() >= mbPauseUntil;   // MusicBrainz überlastet: nur Künstler, die kommen von Wikidata
   const played = new Set(state.played);
+  if (Date.now() >= wdPauseUntil && state.cats.some(c => c.enabled && ARTIST_FACTS.includes(c.answer))) {   // Künstler zuerst: schnell und für die Frage nötig
+    const open = x => !mbArtistKnown(normStr(artistOf(x))) && (x._mbArtTries || 0) < 2;
+    const a = state.tracks.find(x => open(x) && !played.has(x.id)) || state.tracks.find(open);
+    if (a) { const job = artistJob(a); job.bg = true; return job; }
+  }
   if (mbOk && filmCatOn()) {
     const open = x => !(x.id in state.mbFilm) && !spotifyFilms(x).length && (x._mbFilmTries || 0) < 2;
     const f = state.tracks.find(x => open(x) && !played.has(x.id)) || state.tracks.find(open);
@@ -326,12 +330,7 @@ function mbPrefetchJob() {
   }
   const todo = t => !(t.id in state.mb) && (t._mbTries || 0) < 2;
   const t = mbOk && (state.tracks.find(x => todo(x) && !played.has(x.id)) || state.tracks.find(todo));
-  let job = t ? mbYearJob(t) : null;
-  if (!job && state.cats.some(c => c.enabled && ARTIST_FACTS.includes(c.answer))) {
-    const open = x => !mbArtistKnown(normStr(artistOf(x))) && (x._mbArtTries || 0) < 2;
-    const a = state.tracks.find(x => open(x) && !played.has(x.id)) || state.tracks.find(open);
-    if (a) job = artistJob(a);
-  }
+  const job = t ? mbYearJob(t) : null;
   if (!job) return null;
   job.bg = true;
   return job;
@@ -516,7 +515,7 @@ function artistFact(t, what) {
   const a = state.mbArtist[normStr(artistOf(t))];
   // Noch nicht nachgeschlagen – oder ein alter Eintrag ohne Ergebnis (vor 4.17.7), der gerade neu geholt wird
   // nach dem letzten vergeblichen Versuch: „unbekannt“ statt für immer „wird nachgeschlagen“
-  if (!a || !Object.keys(a).length || (!a.v && !a.c)) return (t._mbArtTries || 0) >= 4 ? '' : null;
+  if (!a || !a.c && !mbArtistKnown(normStr(artistOf(t))) && (what === 'country' || !a.t)) return (t._mbArtTries || 0) >= 4 ? '' : null;
   const guest = t.artists.length > artistOf(t).length ? ' · ' + tx('mit Gast') : '';   // Spotify nennt Gastkünstler als weitere Interpreten
   if (what === 'country') return a.c ? regionName(a.c) : '';
   if (what === 'kind') return KIND_DE[a.t] ? tx(KIND_DE[a.t]) + guest : '';
@@ -524,9 +523,9 @@ function artistFact(t, what) {
   if (what === 'gender') return a.t && a.t !== 'Person' ? tx('🤔 {k} – ihr entscheidet selbst', { k: tx(KIND_DE[a.t] || 'Gruppe') }) : GENDER_DE[a.g] ? tx(GENDER_DE[a.g]) + guest : '';
   return '';
 }
-// Bekannt = nachgeschlagen (mit Ergebnis oder als „nicht gefunden“ markiert). Leere Einträge älterer Versionen werden erneut versucht.
-// Bekannt = mit der aktuellen Methode nachgeschlagen (v: 2 – Herkunft über den Geburtsort). Ältere Einträge werden einmal neu geholt.
-const mbArtistKnown = k => (state.mbArtist[k]?.v || 0) >= 3;   // v: 3 = mit Namensvetter-Prüfung (4.19.1)
+// Bekannt = fertig nachgeschlagen. v: 4 = Wikidata und MusicBrainz befragt (4.36.8). Ältere Einträge (v: 3) zählen nur mit Land:
+// „nicht gefunden“ konnte auch von einem überlasteten Dienst kommen und wird einmal neu geholt.
+const mbArtistKnown = k => { const a = state.mbArtist[k]; return (a?.v || 0) >= 4 || (a?.v === 3 && !!a.c); };
 // Land eines Orts: direkt über den ISO-Code, sonst über das übergeordnete Gebiet (Stadt → Bezirk → Region …).
 // Ergebnis je Ort gespeichert, so muss eine Stadt nur einmal nachgeschlagen werden.
 const areaCode = a => a?.['iso-3166-1-codes']?.[0] || (a?.['iso-3166-2-codes']?.[0] || '').split('-')[0] || '';
@@ -546,7 +545,7 @@ async function mbAreaCountry(a, depth = 0) {
 function artistLookup(t) {
   const k = normStr(artistOf(t));
   if (!k || mbArtistKnown(k)) return;
-  mbQueue(artistJob(t), true);
+  artistJob(t)();   // sofort, nicht in der MusicBrainz-Warteschlange – die kann bei Überlastung lange festhängen
 }
 // Künstler bei MusicBrainz: { c, t, g, v } – { n: 1, v } = nicht gefunden, Fehler = Dienst nicht erreichbar
 async function mbArtistInfo(t, vs, keys) {
@@ -571,7 +570,7 @@ async function mbArtistInfo(t, vs, keys) {
     id = (cands.find(x => vs.includes(x.name)) || cands[0])?.id || null;
     await sleep(1100);
   }
-  if (!id) return { n: 1, v: 3 };   // n = nachgeschlagen, aber nicht gefunden
+  if (!id) return { n: 1, v: 4 };   // n = nachgeschlagen, aber nicht gefunden
   const x = await mbJson(MB + 'artist/' + id + '?fmt=json', tries);
   // Herkunftsland: bei Personen der Geburtsort (begin-area) – „area“ ist dort oft der Wohnort
   // (Rihanna: USA statt Barbados, Tina Turner: Schweiz statt USA). Bei Bands das Gründungsland.
@@ -580,9 +579,9 @@ async function mbArtistInfo(t, vs, keys) {
     const bc = await mbAreaCountry(x['begin-area']).catch(() => '');
     if (bc) c = bc;
   }
-  return { c, t: x.type || '', g: x.gender || '', v: 3 };
+  return { c, t: x.type || '', g: x.gender || '', v: 4 };
 }
-/* Ersatz, wenn MusicBrainz überlastet ist: Wikidata (4.36.7). Nur Einträge, die auch bei MusicBrainz als Künstler stehen (P434);
+/* Wikidata: erste Quelle für Künstler (seit 4.36.8, schnell und zuverlässig), MusicBrainz hilft aus. Nur Einträge, die auch bei MusicBrainz als Künstler stehen (P434);
    bei Namensvettern gewinnt der gleich geschriebene Name, dann der bekanntere (mehr Wikipedia-Sprachen).
    Land wie oben: Person = Land des Geburtsorts, Band = Herkunftsland. */
 const WD_OLD = { Q713750: 'DE', Q16957: 'DE', Q15180: 'RU', Q36704: 'RS', Q33946: 'CZ' };   // frühere Staaten ohne ISO-Code (BRD, DDR, UdSSR, Jugoslawien, ČSSR)
@@ -630,35 +629,44 @@ async function wdArtistInfo(vs, keys) {
     const place = wdVals(cl, person ? 'P19' : 'P740')[0];
     if (!c && place) c = await wdIso(await wdClaim(place, 'P17'));
     if (!c) c = await wdIso([...wdVals(cl, 'P27'), ...wdVals(cl, 'P495')]);
-    // v: 2 ohne Land = später noch einmal bei MusicBrainz nachschlagen
-    return { c, t: person ? 'Person' : 'Group', g: person ? WD_GENDER[wdVals(cl, 'P21')[0]] || '' : '', v: c ? 3 : 2 };
+    return { c, t: person ? 'Person' : 'Group', g: person ? WD_GENDER[wdVals(cl, 'P21')[0]] || '' : '', v: c ? 4 : 2 };   // v: 2 = Land fehlt noch
   }
-  throw new Error('Wikidata: nicht gefunden');
+  return null;   // nicht gefunden
+}
+const artistBusy = new Set();   // Künstler, die gerade nachgeschlagen werden
+function artistSave(k, info) {
+  state.mbArtist[k] = info; LS.set('mbArtist', state.mbArtist);
+  // Kam die Antwort erst nach der Auflösung: nachreichen (auch an Handys und Fernseher)
+  if (round && normStr(artistOf(round.track)) === k && ARTIST_FACTS.includes(round.cat.answer)) {
+    if (round.phase === 'revealed') { renderReveal(); Lobby.syncRound(); } else render();
+  }
+}
+function artistFailed(t, k) {
+  if (!round || normStr(artistOf(round.track)) !== k) return;
+  if ((t._mbArtTries || 0) < 4) setTimeout(() => artistLookup(t), 8000);   // Künstler der laufenden Runde: nach ein paar Sekunden nochmal
+  else if (round.phase === 'revealed') { renderReveal(); Lobby.syncRound(); }   // aufgegeben: „unbekannt“ zeigen
 }
 function artistJob(t) {
   const name = artistOf(t), k = normStr(name);
   return async () => {
-    if (mbArtistKnown(k)) return;
+    if (mbArtistKnown(k) || artistBusy.has(k)) return;
+    artistBusy.add(k);
     const vs = artistVariants(name), keys = vs.map(normStr);
     t._mbArtTries = (t._mbArtTries || 0) + 1;
-    try {
-      let info = null;
-      if (Date.now() >= mbPauseUntil) {
-        try { info = await mbArtistInfo(t, vs, keys); } catch { mbPauseUntil = Date.now() + 120000; }   // überlastet oder offline
+    let info = null;
+    try { info = await wdArtistInfo(vs, keys); } catch { wdPauseUntil = Date.now() + 60000; }   // Wikidata nicht erreichbar
+    if (info) artistSave(k, info);
+    if (info?.c) { artistBusy.delete(k); return; }
+    // Wikidata kennt ihn nicht (oder nicht das Land) → MusicBrainz, mit dessen Warteschlange
+    mbQueue(async () => {
+      try {
+        const mb = await mbArtistInfo(t, vs, keys);
+        artistSave(k, mb.n && info ? { ...info, v: 4 } : mb);   // MusicBrainz kennt ihn nicht: Art/Geschlecht von Wikidata behalten
       }
-      info ||= await wdArtistInfo(vs, keys);
-      state.mbArtist[k] = info; LS.set('mbArtist', state.mbArtist);
-      // Kam die Antwort erst nach der Auflösung: nachreichen (auch an Handys und Fernseher)
-      if (round && normStr(artistOf(round.track)) === k && ARTIST_FACTS.includes(round.cat.answer)) {
-        if (round.phase === 'revealed') { renderReveal(); Lobby.syncRound(); } else render();
-      }
-    } catch (e) {
-      if (!/nicht gefunden/.test(e.message)) wdPauseUntil = Date.now() + 120000;   // auch Wikidata nicht erreichbar – Hintergrund-Suche später erneut
-      // Künstler der laufenden Runde: nach ein paar Sekunden nochmal versuchen (MusicBrainz war z. B. kurz beschäftigt)
-      if (round && normStr(artistOf(round.track)) === k && (t._mbArtTries || 0) < 4) setTimeout(() => artistLookup(t), 8000);
-      else if (round && normStr(artistOf(round.track)) === k && round.phase === 'revealed') { renderReveal(); Lobby.syncRound(); }   // aufgegeben: „unbekannt“ zeigen
-    }
-    await sleep(1100);
+      catch { mbPauseUntil = Date.now() + 120000; artistFailed(t, k); }
+      finally { artistBusy.delete(k); }
+      await sleep(1100);
+    }, true);
   };
 }
 
