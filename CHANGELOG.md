@@ -2,6 +2,10 @@
 
 Die Versionsnummer steht in `js/core.js` (`APP_VERSION`) und unten in den Einstellungen. In `index.html` muss bei jedem Update auch `?v=` an CSS/JS-Dateien erhöht werden.
 
+## 4.36.7 – 31.12.2026
+- Herkunftsland, Band/Solo und Sänger/in: Ist MusicBrainz überlastet, kommt die Antwort jetzt von Wikidata (vorher blieb es bei „wird nachgeschlagen“ bzw. „unbekannt“)
+- Eine überlastete Suche hält die nächste Runde nicht mehr lange auf
+
 ## 4.36.6 – 03.12.2026
 - Tipps einer Runde bleiben fest, sobald der erste gezeigt wurde (ein später gefundenes Land oder Jahr verschiebt sie nicht mehr)
 - Interpret-Fragen: nach mehreren vergeblichen Suchen „unbekannt“ statt endlos „wird nachgeschlagen“
